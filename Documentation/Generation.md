@@ -145,7 +145,8 @@ print(generated.declarations)
 `GeneratedSchema` contains a source `expression`, its `outputType`, and supporting
 `declarations`. Emit **all declarations inside the same namespace** as the
 `schema` member, with `JSONSchema` and `JSONSchemaBuilder` imported. Declarations
-may contain models, enums, or static helpers.
+may contain models, enums, or static helpers, and can start with
+[documentation comments](SchemaSupport.md#documentation-comments).
 
 For cross-document references, pass an array of `SchemaDocument` values with
 retrieval URIs to `generate(_:)`; results follow input order. To emit only one

@@ -447,7 +447,8 @@ final class SchemaReferenceGraph {
           sibling.expandedNodeCount, in: &referenced, at: location)
       }
       result = referenced
-      let origin = provenance(for: resolution)
+      var origin = provenance(for: resolution)
+      origin.inheritDocumentation(from: referenced)
       if siblings.keys.contains(where: {
         [
           "type", "properties", "required", "items", "prefixItems", "additionalProperties",
@@ -482,6 +483,10 @@ final class SchemaReferenceGraph {
         scope: scope, instanceDepth: instanceDepth
       )
       result.modelProvenance = provenance(for: resolution)
+      // Generators often wrap a reference in a single-branch `allOf` to annotate it.
+      if value.object?["allOf"]?.array?.count == 1, let branch = result.children["allOf/0"] {
+        result.modelProvenance?.inheritDocumentation(from: branch)
+      }
       result.stringEnumProjection = SchemaParsingPlan.StringEnum(result)
     }
     resolved[resolution] = result
@@ -725,7 +730,8 @@ final class SchemaReferenceGraph {
         .init(
           pointer: resolution.location.pointer, documentURI: sourceURI(resolution.location),
           logicalDocument: logicalName(for: resolution.location.document),
-          resource: source)
+          resource: source,
+          documentation: records[resolution.location].map { .init($0.value) } ?? .init())
       ])
   }
 

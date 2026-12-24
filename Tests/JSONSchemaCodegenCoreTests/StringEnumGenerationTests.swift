@@ -246,7 +246,9 @@ struct StringEnumGenerationTests {
       try generator.generate(document("two"), referencing: []))
     let prose = source.replacingOccurrences(
       of: #""enum":["draft"]"#, with: #""title":"Changed","description":"Prose","enum":["draft"]"#)
-    expectNoDifference(declarations(try generate(source)), declarations(try generate(prose)))
+    expectNoDifference(
+      sourceTokens(declarations(try generate(source))),
+      sourceTokens(declarations(try generate(prose))))
     let added = source.replacingOccurrences(
       of: #""properties":{"#, with: #""properties":{"unrelated":{"type":"integer"},"#)
     expectNoDifference(cases(try generate(source)), cases(try generate(added)))

@@ -236,7 +236,9 @@ struct SharedSchemaGenerationTests {
     #expect(shared.roots[0].expression.contains("_schemaWithDefinition"))
     expectNoDifference(try SchemaGenerator().generate(source).outputType, "JSONValue")
     let named = try SchemaGenerator(options: .init(output: .models)).generate(source)
-    expectNoDifference(named.declarations.first, "public typealias Value = JSONValue")
+    expectNoDifference(
+      named.declarations.first,
+      "/// No implicit type restriction\npublic typealias Value = JSONValue")
     #expect(!named.declarations.contains { $0.contains("struct ModelObject") })
   }
 

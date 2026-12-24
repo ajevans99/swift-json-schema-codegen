@@ -33,8 +33,9 @@
 /// Complete-schema validation is separate from the typed parsing projection.
 ///
 /// Use `output: .models` to generate named models and a `Value` root type instead
-/// of tuples. `recursiveObjects: .immutableClasses` explicitly permits immutable
-/// reference models where a recursive object cannot have value-type storage.
+/// of tuples. Schema titles, descriptions, and defaults become documentation
+/// comments on the models. `recursiveObjects: .immutableClasses` explicitly permits
+/// immutable reference models where a recursive object cannot have value-type storage.
 /// Naming dictionaries map literal schema selectors to exact Swift identifiers;
 /// all options must be literal syntax, not runtime expressions.
 @attached(member, names: named(schema), arbitrary)

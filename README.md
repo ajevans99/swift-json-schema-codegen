@@ -78,9 +78,10 @@ Pointer identifying the problem.
 
 ### Choosing an output type
 
-Use `output: .models` when you want named types, initializers, and typed string
-enums. Omitting it uses the default tuple output: the example above would return
-`(name: String, age: Int?)` without generating a `Value` model.
+Use `output: .models` when you want named types, initializers, typed string enums,
+and documentation comments from the schema. Omitting it uses the default tuple
+output: the example above would return `(name: String, age: Int?)` without
+generating a `Value` model.
 
 Two details are worth knowing before choosing:
 

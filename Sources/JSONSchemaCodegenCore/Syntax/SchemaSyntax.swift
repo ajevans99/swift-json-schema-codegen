@@ -18,7 +18,8 @@ package struct GeneratedSchemaSyntax: Sendable {
     GeneratedSchema(
       expression: expression.trimmedDescription,
       outputType: outputType.trimmedDescription,
-      declarations: declarations.map(\.trimmedDescription)
+      // Documentation comments are leading trivia, so trim only the whitespace.
+      declarations: declarations.map { $0.trimmedDescription(matching: \.isWhitespace) }
     )
   }
 }

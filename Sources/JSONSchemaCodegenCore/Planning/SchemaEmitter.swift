@@ -86,12 +86,13 @@ struct SchemaEmitter {
     for (index, result) in results.enumerated() {
       let output = rewriter.rewrite(try models.resolving(result.outputType).syntax)
         .cast(TypeSyntax.self)
+      let provenance = SchemaModelGraph.provenance(nodes[index])
       sharedDeclarations.append(
-        DeclSyntax("public typealias \(raw: rootNames[index]) = \(output)"))
+        DeclSyntax("public typealias \(raw: rootNames[index]) = \(output)")
+          .with(\.leadingTrivia, try provenance.useDocumentation.comment()))
       sharedDeclarations.append(
         try encoding.rootDeclaration(
-          name: rootNames[index], output: result.outputType,
-          provenance: SchemaModelGraph.provenance(nodes[index])))
+          name: rootNames[index], output: result.outputType, provenance: provenance))
     }
     var roots: [GeneratedSharedSchemaRoot] = []
     var serializedDeclarations: [String] = []
@@ -415,7 +416,8 @@ struct SchemaEmitter {
           location: node.location, documentURI: node.documentURI,
           children: ["allOf/0": parsingSibling, "allOf/1": branch],
           modelProvenance: SchemaModelGraph.specialization(
-            of: node, path: [keyword, String(index)], constraints: [parsingSibling, branch])
+            of: node, path: [keyword, String(index)], constraints: [parsingSibling, branch],
+            describedBy: [branch])
         )
         outputs.append(try plan(combined))
         branchSchemas.append(try intersection(conjuncts(combined), at: branch))
@@ -564,6 +566,11 @@ struct SchemaEmitter {
   private func intersection(_ nodes: [ResolvedSchema], at location: ResolvedSchema) throws
     -> ResolvedSchema
   {
+    /// Most specific first: `$ref` siblings, the schema's own keyword, then later conjuncts.
+    func descriptions(of key: String, _ variants: [ResolvedSchema]) -> [ResolvedSchema] {
+      (location.refinements.reversed() + [location]).compactMap { $0.children[key] }
+        + variants.reversed()
+    }
     let nodes = nodes.filter { $0.value != .boolean(true) && $0.value != .object([:]) }
     if nodes.contains(where: { $0.value == .boolean(false) }) {
       return ResolvedSchema(
@@ -611,7 +618,8 @@ struct SchemaEmitter {
               ("allOf/\($0.offset)", $0.element)
             }),
           modelProvenance: SchemaModelGraph.specialization(
-            of: location, path: [keyword, String(index)], constraints: constraints)
+            of: location, path: [keyword, String(index)], constraints: constraints,
+            describedBy: [branch])
         )
       }
       return projected
@@ -697,7 +705,8 @@ struct SchemaEmitter {
               uniqueKeysWithValues: variants.enumerated().map { ("allOf/\($0.offset)", $0.element) }
             ),
             modelProvenance: SchemaModelGraph.specialization(
-              of: location, path: ["properties", name], constraints: variants)
+              of: location, path: ["properties", name], constraints: variants,
+              describedBy: descriptions(of: "properties/" + name, variants))
           )
         }
         if var object = properties.object {
@@ -736,7 +745,8 @@ struct SchemaEmitter {
                 }
               ),
               modelProvenance: SchemaModelGraph.specialization(
-                of: location, path: ["additionalProperties"], constraints: variants)
+                of: location, path: ["additionalProperties"], constraints: variants,
+                describedBy: descriptions(of: "additionalProperties", variants))
             )
           object["additionalProperties"] = additional.value
           projection.children["additionalProperties"] = additional
@@ -766,7 +776,8 @@ struct SchemaEmitter {
             children: Dictionary(
               uniqueKeysWithValues: items.enumerated().map { ("allOf/\($0.offset)", $0.element) }),
             modelProvenance: SchemaModelGraph.specialization(
-              of: location, path: ["items"], constraints: items)
+              of: location, path: ["items"], constraints: items,
+              describedBy: descriptions(of: "items", items))
           )
         projection.children["items"] = item
         if var object = projection.value.object {
@@ -1124,7 +1135,8 @@ struct SchemaEmitter {
         .init(name: property.label, type: type))
       modelFields.append(
         .init(
-          key: property.key, name: property.label, type: type, absent: !property.required))
+          key: property.key, name: property.label, type: type, absent: !property.required,
+          documentation: SchemaModelGraph.provenance(property.schema).useDocumentation))
     }
     var expression =
       fields.isEmpty
@@ -1176,7 +1188,10 @@ struct SchemaEmitter {
           name = "additionalProperties_\(suffix)"
           suffix += 1
         }
-        modelFields.append(.init(key: nil, name: name, type: dictionary, absent: false))
+        modelFields.append(
+          .init(
+            key: nil, name: name, type: dictionary, absent: false,
+            documentation: SchemaModelGraph.provenance(additional).useDocumentation))
       }
     }
     if preservesUnknown {

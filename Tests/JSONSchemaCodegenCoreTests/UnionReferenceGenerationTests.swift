@@ -46,8 +46,8 @@ struct UnionReferenceGenerationTests {
     }
     let models: (GeneratedSharedSchemas) -> [String] = { result in
       result.declarations.filter {
-        $0.hasPrefix("public struct ") || $0.hasPrefix("public enum ")
-          || $0.hasPrefix("public indirect enum ")
+        $0.contains("public struct ") || $0.contains("public enum ")
+          || $0.contains("public indirect enum ")
       }
     }
     expectNoDifference(models(forward), models(reverse))

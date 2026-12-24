@@ -7,6 +7,11 @@ import Testing
   output: .models)
 private enum NamedPresence {}
 
+@Schema(
+  #"{"title":"Documented","type":"object","properties":{"name":{"type":"string","description":"First line.\nSecond line.","default":"Ada"}}}"#,
+  output: .models)
+private enum NamedDocumented {}
+
 @Schema(#"{"type":"object","additionalProperties":false}"#, output: .models)
 private enum NamedEmpty {}
 
@@ -104,6 +109,11 @@ private enum NamedNulls {}
 private enum NamedHashKeys {}
 
 struct NamedModelIntegrationTests {
+  @Test func documentedDefaultsAreNotApplied() throws {
+    #expect(try NamedDocumented.schema.parseAndValidate(instance: "{}").name == nil)
+    #expect(NamedDocumented.Value().name == nil)
+  }
+
   @Test func constructedModelsAndFourPresenceStates() throws {
     let absent = try NamedPresence.schema.parseAndValidate(
       instance: #"{"child":{"name":"Ada"},"requiredNullable":null}"#)
