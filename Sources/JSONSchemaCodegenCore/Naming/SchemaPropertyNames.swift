@@ -1,14 +1,19 @@
 /// Assigns distinct ASCII Swift labels to an object's ordered JSON property names.
 ///
 /// Existing identifiers are reserved before any replacements are assigned, so an
-/// arbitrary key never changes the label of an existing valid key. Labels remain
+/// arbitrary key never changes the label of an existing valid key. A `reserved` label
+/// is never assigned, even to a key that already matches it. Labels remain
 /// unescaped here; `SchemaSyntax` supplies the escaping required by each context.
 enum SchemaPropertyNames {
-  static func labels(for names: [String]) -> [String] {
-    var used = Set(names.filter(isIdentifier))
+  /// `Hashable` already gives every model an `Int` member with this name. A stored
+  /// property sharing it is ambiguous to read and does not compile in a class.
+  static let reservedModelLabels: Set<String> = ["hashValue"]
+
+  static func labels(for names: [String], reserved: Set<String> = []) -> [String] {
+    var used = Set(names.filter(isIdentifier)).union(reserved)
     var nextSuffix: [String: Int] = [:]
     return names.map { name in
-      guard !isIdentifier(name) else { return name }
+      guard !isIdentifier(name) || reserved.contains(name) else { return name }
       let base = normalized(name)
       var label = base
       var suffix = nextSuffix[base] ?? 2

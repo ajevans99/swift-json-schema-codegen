@@ -84,6 +84,20 @@ struct SchemaPropertyNamingTests {
     expectNoDifference(try SchemaGenerator().generate(source), generated)
   }
 
+  @Test func onlyModelsRelabelKeysThatCollideWithHashable() throws {
+    let source =
+      #"{"type":"object","properties":{"hash":{"type":"string"},"hashValue":{"type":"string"},"hashValue_2":{"type":"string"}},"required":["hash","hashValue","hashValue_2"]}"#
+    expectNoDifference(
+      try SchemaGenerator().generate(source).outputType,
+      "(`hash`: String, `hashValue`: String, `hashValue_2`: String)")
+    let models = try SchemaGenerator(options: .init(output: .models)).generate(source)
+    let labels = models.declarations.joined().matches(of: /public let `(\w+)`/).map(\.1)
+    expectNoDifference(labels, ["hash", "hashValue_3", "hashValue_2"])
+    let visitor = PropertyKeyVisitor(viewMode: .sourceAccurate)
+    visitor.walk(Parser.parse(source: models.expression))
+    expectNoDifference(visitor.keys, ["hash", "hashValue", "hashValue_2"])
+  }
+
   @Test func nestedObjectsAllocateLabelsIndependently() throws {
     let generated = try SchemaGenerator().generate(
       #"""

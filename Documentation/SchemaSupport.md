@@ -26,15 +26,21 @@ configuration to generate named types.
 
 In model mode, the root is accessible as `Namespace.Value`, either a nominal
 type or a type alias. Nested objects also receive names. Object fields are
-immutable and have explicit initializers. Models do not automatically conform
-to `Codable`, `Equatable`, or `Hashable`; string enums are the exception for
-equality and hashing.
+immutable and have explicit initializers. Every model (struct, enum, or class)
+conforms to `Hashable`, but not to `Codable`.
+
+Two models are equal when all their stored values are equal. An absent field and
+an explicit null are different values. `String` fields use Swift's string
+equality, so canonically equivalent strings are equal. [String enums](#string-enums)
+and strings inside a `JSONValue` compare exact Unicode scalars instead.
 
 Swift property names are normalized and disambiguated without changing the
-original JSON keys. Required names without a declared property schema become
-`JSONValue` fields. Pattern properties are validated but do not add typed fields.
-Schema-valued additional properties produce a dictionary excluding declared and
-pattern-matched names; boolean additional-properties schemas add no dictionary.
+original JSON keys. In model mode, the key `hashValue` becomes `hashValue_2`,
+because `Hashable` already provides a `hashValue` member. Required names without
+a declared property schema become `JSONValue` fields. Pattern properties are
+validated but do not add typed fields. Schema-valued additional properties produce
+a dictionary excluding declared and pattern-matched names; boolean
+additional-properties schemas add no dictionary.
 
 ### Missing values and null
 
@@ -129,8 +135,8 @@ enum NodeSchema {}
 ```
 
 This changes the affected objects to final immutable `Sendable` classes, giving
-them reference semantics. Unrelated objects and collection-only recursive
-models remain structs.
+them reference semantics. `==` still compares their contents, not their identity.
+Unrelated objects and collection-only recursive models remain structs.
 
 Container-only cycles, such as an array containing itself with no intervening
 model, cannot be recursive Swift type aliases. Model mode rejects these even

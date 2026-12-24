@@ -101,12 +101,12 @@ enum SchemaParsingPlan {
           && node.value.object?["patternProperties"]?.object?.isEmpty != false)
     }
 
-    init(_ node: ResolvedSchema) {
+    init(_ node: ResolvedSchema, reservedLabels: Set<String> = []) {
       let object = node.value.object ?? [:]
       let declared = object["properties"]?.object ?? [:]
       let required = (object["required"]?.array ?? []).compactMap(\.string)
       let keys = Array(declared.keys) + required.filter { declared[$0] == nil }
-      let labels = SchemaPropertyNames.labels(for: keys)
+      let labels = SchemaPropertyNames.labels(for: keys, reserved: reservedLabels)
       properties = zip(keys, labels).map { key, label in
         Property(
           key: key, label: label, required: required.contains(key),

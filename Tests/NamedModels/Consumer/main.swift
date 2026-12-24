@@ -12,6 +12,7 @@ func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {
 }
 
 func requireSendable<T: Sendable>(_ value: T) {}
+func requireHashable<T: Hashable>(_ type: T.Type) {}
 
 func reject<C: JSONSchemaComponent>(_ component: C, _ source: String) throws {
   let value = try JSONValue.parse(source)
@@ -228,6 +229,17 @@ requireSendable(dynamic)
 try reject(
   DynamicTreeSchema.schema,
   #"{"value":"root","extra":true,"children":[{"value":"leaf","children":[]}]}"#)
+
+requireHashable(PersonSchema.Value.self)
+requireHashable(ResponseSchema.Value.self)
+requireHashable(RecursiveUnionSchema.Value.self)
+requireHashable(LinkedListSchema.Value.self)
+requireHashable(MutualSchema.Value.self)
+let storedNulls = try NullStorageSchema.schema.parseAndValidate(
+  instance: #"{"deleted":null,"choice":[null]}"#)
+try check(
+  Set([storedNulls, .init(deleted: (), choice: .array([()])), .init()]).count == 2,
+  "Models storing nulls lost their public equality or hashing.")
 
 let options = try OptionsSchema.schema.parseAndValidate(
   instance: #"{"payload":{"number":11},"result":12,"status":"in-progress"}"#)

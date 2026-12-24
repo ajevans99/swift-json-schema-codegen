@@ -58,6 +58,7 @@ func generateModels() throws {
     .init(file: "scalars", namespace: "ScalarsSchema"),
     .init(file: "nullable-scalar", namespace: "NullableScalarSchema"),
     .init(file: "null", namespace: "NullSchema"),
+    .init(file: "null-storage", namespace: "NullStorageSchema"),
     .init(file: "anything", namespace: "AnythingSchema"),
     .init(file: "prefix", namespace: "PrefixSchema"),
     .init(file: "recursive-tree", namespace: "RecursiveTreeSchema"),

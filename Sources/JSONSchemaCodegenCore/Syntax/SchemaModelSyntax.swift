@@ -145,8 +145,12 @@ enum SchemaModelSyntax {
                   ))
               })))
         members.append(MemberBlockItemSyntax(decl: initializer))
+        members += try hashableMembers(
+          name: name, fields: fields, isClass: layout.classes.contains(id), graph: graph)
         let inheritance = InheritanceClauseSyntax(inheritedTypes: [
-          InheritedTypeSyntax(type: IdentifierTypeSyntax(name: "Sendable"))
+          InheritedTypeSyntax(
+            type: IdentifierTypeSyntax(name: "Sendable"), trailingComma: .commaToken()),
+          InheritedTypeSyntax(type: IdentifierTypeSyntax(name: "Hashable")),
         ])
         if layout.classes.contains(id) {
           declarations.append(
@@ -171,12 +175,16 @@ enum SchemaModelSyntax {
         if layout.indirectEnums.contains(id) {
           modifiers.append(DeclModifierSyntax(name: .keyword(.indirect)))
         }
+        let witnesses = try hashableMembers(
+          name: name, branches: branches, cases: cases, graph: graph)
         declarations.append(
           DeclSyntax(
             EnumDeclSyntax(
               modifiers: DeclModifierListSyntax(modifiers), name: SchemaSyntax.label(name),
               inheritanceClause: InheritanceClauseSyntax(inheritedTypes: [
-                InheritedTypeSyntax(type: IdentifierTypeSyntax(name: "Sendable"))
+                InheritedTypeSyntax(
+                  type: IdentifierTypeSyntax(name: "Sendable"), trailingComma: .commaToken()),
+                InheritedTypeSyntax(type: IdentifierTypeSyntax(name: "Hashable")),
               ]),
               memberBlock: MemberBlockSyntax(
                 members: MemberBlockItemListSyntax(
@@ -191,7 +199,7 @@ enum SchemaModelSyntax {
                               EnumCaseParameterSyntax(type: try type(branch.type))
                             ]))
                       ]))
-                  })))))
+                  } + witnesses)))))
       case .stringEnum(let values):
         declarations.append(stringEnumDeclaration(name: name, values: values, cases: cases))
       }
