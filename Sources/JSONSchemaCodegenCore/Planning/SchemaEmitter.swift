@@ -1101,7 +1101,9 @@ struct SchemaEmitter {
   }
 
   private mutating func objectPlan(_ node: ResolvedSchema) throws -> SchemaFragment {
-    let object = SchemaParsingPlan.Object(node)
+    let object = SchemaParsingPlan.Object(
+      node,
+      reservedLabels: options.output == .models ? SchemaPropertyNames.reservedModelLabels : [])
     let preservesUnknown =
       options.unknownProperties == .preserve
       && object.capturesUnmodeledProperties

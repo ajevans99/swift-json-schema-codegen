@@ -8,8 +8,9 @@ bash Tests/NamedModels/shared-smoke.sh
 
 The generator emits paired named and legacy schemas from the same fixtures.
 The script builds them as a separate `GeneratedModels` library and imports that
-library from an executable, so public types, initializers, and `Sendable`
-conformances must actually work across a module boundary.
+library from an executable, so public types, initializers, and `Sendable` and
+`Hashable` conformances must actually work across a module boundary. That includes
+the explicit `==` and `hash(into:)` of recursive classes and models storing nulls.
 
 The focused shared smoke test exercises the opt-in
 `generateShared(document:schemaPointers:rootNames:)` API. It compiles list,

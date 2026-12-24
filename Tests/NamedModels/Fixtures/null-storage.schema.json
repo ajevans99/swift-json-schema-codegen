@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "deleted": { "type": "null" },
+    "choice": {
+      "oneOf": [
+        { "type": "array", "items": { "type": "null" } },
+        { "type": "string" }
+      ]
+    }
+  }
+}

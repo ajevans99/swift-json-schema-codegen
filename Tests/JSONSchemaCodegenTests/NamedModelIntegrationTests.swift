@@ -93,6 +93,16 @@ private enum NamedObjectDictionary {}
   output: .models, recursiveObjects: .immutableClasses)
 private enum NamedMutualObjects {}
 
+@Schema(
+  #"{"type":"object","properties":{"always":{"type":"null"},"gone":{"type":"null"},"rows":{"type":"array","items":{"type":"array","items":{"type":"null"}}},"maybe":{"type":["array","null"],"items":{"type":"null"}},"groups":{"type":"object","additionalProperties":{"type":"array","items":{"type":"null"}}},"choice":{"oneOf":[{"type":"array","items":{"type":"null"}},{"type":"string"},{"type":"null"}]}},"required":["always"],"additionalProperties":{"type":"null"}}"#,
+  output: .models)
+private enum NamedNulls {}
+
+@Schema(
+  ##"{"type":"object","properties":{"hash":{"type":"string"},"hashValue":{"type":"string"},"next":{"$ref":"#"}},"required":["hash"]}"##,
+  output: .models, recursiveObjects: .immutableClasses)
+private enum NamedHashKeys {}
+
 struct NamedModelIntegrationTests {
   @Test func constructedModelsAndFourPresenceStates() throws {
     let absent = try NamedPresence.schema.parseAndValidate(
@@ -284,5 +294,61 @@ struct NamedModelIntegrationTests {
     #expect(Mirror(reflecting: try #require(value.b)).displayStyle == .class)
     func sendable<T: Sendable>(_: T) {}
     sendable(value)
+  }
+
+  @Test func modelsCompareAndHashEveryStoredValue() throws {
+    func tree(_ leaf: Int) throws -> NamedTree.Value {
+      try NamedTree.schema.parseAndValidate(
+        instance: #"{"value":1,"children":[{"value":\#(leaf),"children":[]}]}"#)
+    }
+    expectNoDifference(try tree(2), .init(value: 1, children: [.init(value: 2, children: [])]))
+    expectNoDifference(Set([try tree(2), try tree(2), try tree(3)]).count, 2)
+
+    let union = try NamedOrderedUnion.schema.parseAndValidate(instance: #"{"x":1}"#)
+    expectNoDifference(Set([union, .left(.init(x: 1)), .left(.init(x: 2))]).count, 2)
+    #expect(union != .right(.init(y: 1)))
+  }
+
+  @Test func recursiveClassesCompareContentsInsteadOfIdentity() throws {
+    func list(_ last: Int) throws -> NamedList.Value {
+      try NamedList.schema.parseAndValidate(
+        instance: #"{"value":1,"next":{"value":\#(last),"next":null}}"#)
+    }
+    let first = try #require(try list(2))
+    let second = try #require(try list(2))
+    #expect(first !== second)
+    #expect(first == second)
+    #expect(try list(2) != list(3))
+    #expect(first != .init(value: 1, next: nil))
+    expectNoDifference(Set([try list(2), try list(2), try list(3), nil]).count, 3)
+  }
+
+  @Test func storedNullsCompareByPresenceCountAndKeys() throws {
+    let distinct = [
+      "", #","gone":null"#, #","rows":[]"#, #","rows":[[]]"#, #","rows":[[null]]"#,
+      #","rows":[[null,null]]"#, #","rows":[[null],[null]]"#, #","maybe":null"#, #","maybe":[]"#,
+      #","maybe":[null]"#, #","groups":{}"#, #","groups":{"a":[]}"#, #","groups":{"b":[]}"#,
+      #","groups":{"a":[null]}"#, #","choice":[]"#, #","choice":[null]"#, #","choice":"a""#,
+      #","choice":"b""#, #","choice":null"#, #","other":null"#, #","another":null"#,
+    ]
+    func parse(_ properties: String) throws -> NamedNulls.Value {
+      try NamedNulls.schema.parseAndValidate(instance: #"{"always":null\#(properties)}"#)
+    }
+    let values = try distinct.map(parse)
+    for (index, value) in values.enumerated() {
+      let copy = try parse(distinct[index])
+      #expect(value == copy)
+      #expect(value.hashValue == copy.hashValue)
+      for other in values[(index + 1)...] { #expect(value != other) }
+    }
+  }
+
+  @Test func hashKeysDoNotCollideWithHashableMembers() throws {
+    let parsed = try NamedHashKeys.schema.parseAndValidate(
+      instance: #"{"hash":"abc","hashValue":"def","next":{"hash":"ghi"}}"#)
+    expectNoDifference(parsed.hash, "abc")
+    expectNoDifference(parsed.hashValue_2, "def")
+    #expect(parsed == .init(hash: "abc", hashValue_2: "def", next: .init(hash: "ghi")))
+    #expect(parsed != .init(hash: "abc", hashValue_2: "other", next: .init(hash: "ghi")))
   }
 }

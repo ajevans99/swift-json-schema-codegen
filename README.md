@@ -68,9 +68,9 @@ print(person.name) // Ada
 ```
 
 `@Schema` adds a static `schema` member and, in model mode, named types inside
-the enum. Here, `PersonSchema.Value` is an immutable `Sendable` struct with
-`name: String` and `age: Int?`. Missing required fields, negative ages, and
-unknown properties cause `parseAndValidate` to throw.
+the enum. Here, `PersonSchema.Value` is an immutable struct with `name: String`
+and `age: Int?` that conforms to `Sendable` and `Hashable`. Missing required
+fields, negative ages, and unknown properties cause `parseAndValidate` to throw.
 
 The macro takes a string literal and must be attached to an empty enum outside
 generic contexts. Invalid schemas produce compiler diagnostics with a JSON

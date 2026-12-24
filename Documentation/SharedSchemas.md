@@ -53,7 +53,7 @@ with `JSONSchema` and `JSONSchemaBuilder` imported:
 ```swift
 public enum APIModels {
   // generated.declarations, including:
-  // public struct Model: Sendable { ... }
+  // public struct Model: Sendable, Hashable { ... }
   // public typealias Retrieve = Model
   // public typealias List = [Model]
   // public typealias Create = Model
@@ -163,7 +163,7 @@ In shared mode only, a schema with `properties` or `required` but no explicit
 `Model`, the typical declaration is:
 
 ```swift
-public enum Model: Sendable {
+public enum Model: Sendable, Hashable {
   case object(ModelObject)
   case nonObject(JSONValue)
 }
