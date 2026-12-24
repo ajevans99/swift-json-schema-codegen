@@ -566,10 +566,10 @@ struct SchemaEmitter {
   private func intersection(_ nodes: [ResolvedSchema], at location: ResolvedSchema) throws
     -> ResolvedSchema
   {
-    /// A schema's own keyword comes first, then the latest conjunct to refine it.
+    /// Most specific first: `$ref` siblings, the schema's own keyword, then later conjuncts.
     func descriptions(of key: String, _ variants: [ResolvedSchema]) -> [ResolvedSchema] {
-      let own = location.refinements.isEmpty ? location.children[key] : nil
-      return [own].compactMap { $0 } + variants.reversed()
+      (location.refinements.reversed() + [location]).compactMap { $0.children[key] }
+        + variants.reversed()
     }
     let nodes = nodes.filter { $0.value != .boolean(true) && $0.value != .object([:]) }
     if nodes.contains(where: { $0.value == .boolean(false) }) {

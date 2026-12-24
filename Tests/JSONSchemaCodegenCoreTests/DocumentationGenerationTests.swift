@@ -106,13 +106,16 @@ struct DocumentationGenerationTests {
   @Test func refinementsOverrideInheritedAnnotations() throws {
     let source = ##"""
       {"type":"object",
-       "$defs":{"Pet":{"type":"object","description":"Any pet.","properties":{
-         "name":{"type":"string","description":"Pet name."},
-         "tag":{"type":"string","description":"Pet tag."}}}},
+       "$defs":{
+         "Pet":{"type":"object","description":"Any pet.","properties":{
+           "name":{"type":"string","description":"Pet name."},
+           "tag":{"type":"string","description":"Pet tag."}}},
+         "Dog":{"properties":{"name":{"description":"Dog name."}},"allOf":[{"$ref":"#/$defs/Pet"}]}},
        "properties":{
          "cat":{"allOf":[{"$ref":"#/$defs/Pet"},{"properties":{"name":{"description":"Cat name."}}}]},
-         "dog":{"properties":{"name":{"description":"Dog name."}},"allOf":[{"$ref":"#/$defs/Pet"}]},
-         "fish":{"$ref":"#/$defs/Pet","properties":{"name":{"description":"Fish name."}}}}}
+         "dog":{"$ref":"#/$defs/Dog"},
+         "fish":{"$ref":"#/$defs/Pet","properties":{"name":{"description":"Fish name."}}},
+         "puppy":{"$ref":"#/$defs/Dog","required":["name"]}}}
       """##
     expectNoDifference(
       outline(try models(source)),
@@ -134,12 +137,20 @@ struct DocumentationGenerationTests {
       public let `name`
       /// Pet tag.
       public let `tag`
+      /// Any pet.
+      public struct `Puppy`
+      /// Dog name.
+      public let `name`
+      /// Pet tag.
+      public let `tag`
       public struct `Value`
       public let `cat`
       /// Any pet.
       public let `dog`
       /// Any pet.
       public let `fish`
+      /// Any pet.
+      public let `puppy`
       """)
   }
 
