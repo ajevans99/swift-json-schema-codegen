@@ -187,17 +187,16 @@ enum SchemaModelSyntax {
                 members: MemberBlockItemListSyntax(
                   try branches.map { branch in
                     MemberBlockItemSyntax(
-                      decl: EnumCaseDeclSyntax(
-                        leadingTrivia: try branch.documentation.comment(),
-                        elements: [
-                          EnumCaseElementSyntax(
-                            name: SchemaSyntax.label(cases[branch.id]!),
-                            parameterClause: try graph.resolving(branch.type) == .named("Void")
-                              ? nil
-                              : EnumCaseParameterClauseSyntax(parameters: [
-                                EnumCaseParameterSyntax(type: try type(branch.type))
-                              ]))
-                        ]))
+                      leadingTrivia: try branch.documentation.comment(),
+                      decl: EnumCaseDeclSyntax(elements: [
+                        EnumCaseElementSyntax(
+                          name: SchemaSyntax.label(cases[branch.id]!),
+                          parameterClause: try graph.resolving(branch.type) == .named("Void")
+                            ? nil
+                            : EnumCaseParameterClauseSyntax(parameters: [
+                              EnumCaseParameterSyntax(type: try type(branch.type))
+                            ]))
+                      ]))
                   })))))
       case .stringEnum(let values):
         declarations.append(stringEnumDeclaration(name: name, values: values, cases: cases))
