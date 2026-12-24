@@ -212,7 +212,8 @@ struct NamedModelGenerationTests {
     let described = source.replacingOccurrences(
       of: #""type":"object""#, with: #""description":"Text","type":"object""#)
     expectNoDifference(
-      declarations(try generate(source)), declarations(try generate(described)))
+      sourceTokens(declarations(try generate(source))),
+      sourceTokens(declarations(try generate(described))))
   }
 
   @Test func namespaceNameIsReserved() throws {

@@ -93,7 +93,17 @@ private enum NamedObjectDictionary {}
   output: .models, recursiveObjects: .immutableClasses)
 private enum NamedMutualObjects {}
 
+@Schema(
+  #"{"title":"Documented","type":"object","properties":{"name":{"type":"string","description":"First line.\nSecond line.","default":"Ada"}}}"#,
+  output: .models)
+private enum NamedDocumented {}
+
 struct NamedModelIntegrationTests {
+  @Test func documentedDefaultsAreNotApplied() throws {
+    #expect(try NamedDocumented.schema.parseAndValidate(instance: "{}").name == nil)
+    #expect(NamedDocumented.Value().name == nil)
+  }
+
   @Test func constructedModelsAndFourPresenceStates() throws {
     let absent = try NamedPresence.schema.parseAndValidate(
       instance: #"{"child":{"name":"Ada"},"requiredNullable":null}"#)

@@ -80,6 +80,34 @@ null-only, mixed non-string, and const-only constraints do not generate string
 enums. Additional constraints may reject a case accepted by the raw-value
 initializer; use `parseAndValidate` to enforce the whole schema.
 
+### Documentation comments
+
+In model mode, `title` and `description` become documentation comments on
+generated types, properties, and union cases:
+
+```swift
+/// Font
+///
+/// Styling for one label.
+public struct Font: Sendable {
+  /// Font family.
+  ///
+  /// > Schema default: `"sans-serif"`
+  public let family: String?
+  // ...
+}
+```
+
+A property or case uses its own annotations first, then fills in whatever is
+missing from the schema it references. A type shared through `$ref` uses only the
+annotations on its definition, so one property's description never labels a type
+that other properties also use. `Value` and shared root aliases use the root
+schema's annotations.
+
+`Schema default` shows a property's `default` keyword as JSON. Parsing and model
+initializers do not apply it, so an absent property is still `nil`. Editing these
+annotations changes comments only, never generated names or types.
+
 ## Composition
 
 | Keyword | Behavior |
@@ -156,9 +184,11 @@ The generator supports the following JSON Schema 2020-12 keywords:
 | Metadata | `$schema` for 2020-12; `$vocabulary` for its seven standard vocabularies |
 
 Annotations such as `title`, `description`, `default`, `examples`, `readOnly`,
-`writeOnly`, and `deprecated` are retained. Content keywords are also annotations:
-they do not trigger decoding or content validation. Unknown extension keywords
-are retained without interpreting arbitrary nested objects as schemas.
+`writeOnly`, and `deprecated` are retained. In model mode, the first three also
+become [documentation comments](#documentation-comments). Content keywords are
+also annotations: they do not trigger decoding or content validation. Unknown
+extension keywords are retained without interpreting arbitrary nested objects as
+schemas.
 
 Type-specific keywords only constrain applicable instances. For example,
 `minLength` without `type` does not require a string. Some constraints affect

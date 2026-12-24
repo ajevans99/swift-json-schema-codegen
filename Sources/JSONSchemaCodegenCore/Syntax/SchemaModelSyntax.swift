@@ -87,6 +87,9 @@ enum SchemaModelSyntax {
       let resolved = try graph.resolving(output)
       return rewriter.rewrite(resolved.syntax).cast(TypeSyntax.self)
     }
+    // `Value` names the whole document, even when its type comes from a reference.
+    let root = includesRootAlias ? try graph.resolving(graph.root) : nil
+    let rootComment = try graph.rootProvenance?.useDocumentation.comment() ?? []
     var declarations: [DeclSyntax] = []
     for id in graph.definitions.keys.sorted(by: { names[$0]! < names[$1]! }) {
       let definition = graph.definitions[id]!
@@ -109,6 +112,8 @@ enum SchemaModelSyntax {
           members.append(
             MemberBlockItemSyntax(
               decl: VariableDeclSyntax(
+                // An extra value's default does not describe the dictionary holding it.
+                leadingTrivia: try field.documentation.comment(includingDefault: field.key != nil),
                 modifiers: [DeclModifierSyntax(name: .keyword(.public))],
                 bindingSpecifier: .keyword(.let),
                 bindings: [
@@ -182,26 +187,32 @@ enum SchemaModelSyntax {
                 members: MemberBlockItemListSyntax(
                   try branches.map { branch in
                     MemberBlockItemSyntax(
-                      decl: EnumCaseDeclSyntax(elements: [
-                        EnumCaseElementSyntax(
-                          name: SchemaSyntax.label(cases[branch.id]!),
-                          parameterClause: try graph.resolving(branch.type) == .named("Void")
-                            ? nil
-                            : EnumCaseParameterClauseSyntax(parameters: [
-                              EnumCaseParameterSyntax(type: try type(branch.type))
-                            ]))
-                      ]))
+                      decl: EnumCaseDeclSyntax(
+                        leadingTrivia: try branch.documentation.comment(),
+                        elements: [
+                          EnumCaseElementSyntax(
+                            name: SchemaSyntax.label(cases[branch.id]!),
+                            parameterClause: try graph.resolving(branch.type) == .named("Void")
+                              ? nil
+                              : EnumCaseParameterClauseSyntax(parameters: [
+                                EnumCaseParameterSyntax(type: try type(branch.type))
+                              ]))
+                        ]))
                   })))))
       case .stringEnum(let values):
         declarations.append(stringEnumDeclaration(name: name, values: values, cases: cases))
       }
+      declarations[declarations.count - 1].leadingTrivia =
+        root == .model(id)
+        ? rootComment : try definition.provenance.typeDocumentation.comment()
     }
     if !includesRootAlias { return declarations }
-    if case .model(let id) = try graph.resolving(graph.root), names[id] == "Value" {
+    if case .model(let id) = root, names[id] == "Value" {
       return declarations
     }
     declarations.insert(
-      DeclSyntax("public typealias Value = \(try type(graph.root))"), at: 0)
+      DeclSyntax("public typealias Value = \(try type(graph.root))")
+        .with(\.leadingTrivia, rootComment), at: 0)
     return declarations
   }
 }

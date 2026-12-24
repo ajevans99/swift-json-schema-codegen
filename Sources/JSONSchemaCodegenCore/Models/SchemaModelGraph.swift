@@ -7,10 +7,22 @@ struct SchemaModelProvenance {
     let documentURI: URL?
     let logicalDocument: String
     let resource: String
+    /// Annotations at this location, completed by any schema it references.
+    var documentation = SchemaDocumentation()
   }
 
   let identity: String
   var origins: [Origin]
+
+  /// References can share a type, so only its definition may describe it.
+  var typeDocumentation: SchemaDocumentation { origins[0].documentation }
+  /// The outermost reference describes a single use, such as a property.
+  var useDocumentation: SchemaDocumentation { origins[origins.count - 1].documentation }
+
+  mutating func inheritDocumentation(from node: ResolvedSchema) {
+    origins[origins.count - 1].documentation = useDocumentation.inheriting(
+      from: SchemaModelGraph.provenance(node).useDocumentation)
+  }
 }
 
 /// Identities stay independent from allocated Swift names and parser adapters.
@@ -21,6 +33,7 @@ struct SchemaModelGraph {
     let type: SchemaOutput
     let absent: Bool
     var unmodeled = false
+    var documentation = SchemaDocumentation()
   }
 
   struct Branch {
@@ -30,6 +43,7 @@ struct SchemaModelGraph {
     let provenance: SchemaModelProvenance
     let hasDiscriminator: Bool
     var rejectsObjects = false
+    var documentation = SchemaDocumentation()
   }
 
   struct StringCase {
@@ -78,10 +92,15 @@ struct SchemaModelGraph {
     }
   }
 
+  /// `describedBy` lists the schemas whose annotations apply, most specific first.
   static func specialization(
-    of parent: ResolvedSchema, path: [String], constraints: [ResolvedSchema]
+    of parent: ResolvedSchema, path: [String], constraints: [ResolvedSchema],
+    describedBy sources: [ResolvedSchema]
   ) -> SchemaModelProvenance {
     let provenance = provenance(parent)
+    let documentation = sources.reduce(SchemaDocumentation()) {
+      $0.inheriting(from: Self.provenance($1).useDocumentation)
+    }
     let suffix = path.map {
       "/"
         + $0.replacingOccurrences(of: "~", with: "~0")
@@ -93,7 +112,8 @@ struct SchemaModelGraph {
       origins: provenance.origins.map {
         .init(
           pointer: $0.pointer + suffix, documentURI: $0.documentURI,
-          logicalDocument: $0.logicalDocument, resource: $0.resource + suffix)
+          logicalDocument: $0.logicalDocument, resource: $0.resource + suffix,
+          documentation: documentation)
       })
   }
 
@@ -178,7 +198,9 @@ struct SchemaModelGraph {
       return Branch(
         id: id + "|branch:\(index)", type: output.outputType,
         preferredName: preferred, provenance: branchProvenance,
-        hasDiscriminator: discriminators != nil)
+        hasDiscriminator: discriminators != nil,
+        documentation: node.children["\(keyword)/\(index)"]
+          .map { Self.provenance($0).useDocumentation } ?? .init())
     }
     insert(
       Definition(
