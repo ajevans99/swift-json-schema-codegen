@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Typechecks sources as one module that defaults to MainActor, like a new Xcode app target.
+# Typechecks sources as one module that defaults to MainActor.
 # Usage: typecheck_as_main_actor_module <products-directory> <file.swift>...
 typecheck_as_main_actor_module() {
   local bin="$1"

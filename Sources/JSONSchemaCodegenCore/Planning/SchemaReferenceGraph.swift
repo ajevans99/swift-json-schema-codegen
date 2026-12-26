@@ -3,7 +3,14 @@ import OrderedJSON
 
 struct SchemaLocation: Hashable {
   let document: Int
-  let pointer: String
+  /// JSON names are distinct by Unicode scalar; `String` would equate some of them.
+  private let key: JSONKey
+  var pointer: String { key.rawValue }
+
+  init(document: Int, pointer: String) {
+    self.document = document
+    key = JSONKey(pointer)
+  }
 
   func child(_ token: String) -> Self {
     Self(
@@ -23,7 +30,7 @@ struct ResolvedSchema {
   var value: JSONValue
   let location: SchemaLocation
   let documentURI: URL?
-  var children: [String: ResolvedSchema] = [:]
+  var children: [JSONKey: ResolvedSchema] = [:]
   var refinements: [ResolvedSchema] = []
   var expandedNodeCount = 1
   var reference: String?
@@ -41,7 +48,7 @@ struct ResolvedSchema {
       for keyword in SchemaKeywords.maps where keyword != "$defs" {
         if var properties = object[keyword]?.object {
           for name in properties.keys {
-            if let child = children[keyword + "/" + name] {
+            if let child = children[keyword + "/" + name.rawValue] {
               properties[name] = child.validationValue
             }
           }
@@ -202,9 +209,9 @@ final class SchemaReferenceGraph {
   func schemas(at pointers: [String]) throws -> [ResolvedSchema] {
     resolved.removeAll()
     referenceNames.removeAll()
-    var roots: [String: ResolvedSchema] = [:]
-    for pointer in Set(pointers).sorted() {
-      roots[pointer] = try resolve(SchemaLocation(document: 0, pointer: pointer))
+    var roots: [JSONKey: ResolvedSchema] = [:]
+    for pointer in Set(pointers.map { JSONKey($0) }).sorted() {
+      roots[pointer] = try resolve(SchemaLocation(document: 0, pointer: pointer.rawValue))
     }
     var definitions: [String: ResolvedSchema] = [:]
     for (resolution, name) in referenceNames {
@@ -320,7 +327,8 @@ final class SchemaReferenceGraph {
         }
         for (name, child) in children {
           try index(
-            child, at: location.child(keyword).child(name), baseURI: baseURI, resource: resource
+            child, at: location.child(keyword).child(name.rawValue), baseURI: baseURI,
+            resource: resource
           )
         }
       }
@@ -502,10 +510,10 @@ final class SchemaReferenceGraph {
       if let properties = node.value.object?[keyword]?.object {
         for name in properties.keys {
           let child = try resolve(
-            location.child(keyword).child(name), scope: scope,
+            location.child(keyword).child(name.rawValue), scope: scope,
             instanceDepth: instanceDepth + (keyword == "dependentSchemas" ? 0 : 1))
           try accountForExpansion(child.expandedNodeCount, in: &node, at: location)
-          node.children[keyword + "/" + name] = child
+          node.children[keyword + "/" + name.rawValue] = child
         }
       }
     }

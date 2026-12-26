@@ -8,11 +8,11 @@ enum SchemaUnknownPropertiesSyntax {
     private struct \(raw: name)<Base: JSONSchemaComponent>: JSONSchemaComponent {
       var schemaValue: SchemaValue
       let upstream: Base
-      let modeledKeys: Set<String>
+      let modeledKeys: Set<JSONKey>
       let additionalKeys: (Base.Output) -> [String]
 
       init(
-        _ upstream: Base, modeledKeys: [String],
+        _ upstream: Base, modeledKeys: [JSONKey],
         additionalKeys: @escaping (Base.Output) -> [String]
       ) {
         self.schemaValue = upstream.schemaValue
@@ -29,12 +29,13 @@ enum SchemaUnknownPropertiesSyntax {
         case .invalid(let issues):
           return .invalid(issues)
         case .valid(let parsed):
-          let excluded = modeledKeys.union(additionalKeys(parsed))
-          var unmodeled: [String: JSONValue] = [:]
-          for (key, value) in object where !excluded.contains(key) {
-            unmodeled[key] = value
+          let excluded = modeledKeys.union(additionalKeys(parsed).map { JSONKey($0) })
+          let unmodeled = object.filter { !excluded.contains($0.key) }
+          do {
+            return .valid((parsed, try unmodeled.stringKeyedDictionary()))
+          } catch {
+            return .invalid([.keyConversionFailed(error)])
           }
-          return .valid((parsed, unmodeled))
         }
       }
     }

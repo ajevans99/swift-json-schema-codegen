@@ -1,5 +1,5 @@
 {
-  "originHash" : "f86e55aaabdc274ab98759e8fe7874d7287ae2cc4cb5d72ae10fcd26f3801e75",
+  "originHash" : "34ae6401976fdc5add53b5c0a4e2319d1542e66a8d3bf5609e0c56549f04f87a",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ajevans99/swift-json-schema.git",
       "state" : {
-        "revision" : "88abaf2e821f55f7c3c04eb53385b3c0dd2fbf8f",
-        "version" : "0.14.0"
+        "revision" : "b53ceaf8d239135c769ef055b07c628b3887003d",
+        "version" : "0.16.0"
       }
     },
     {
