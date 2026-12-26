@@ -14,7 +14,7 @@ struct CompositionGenerationTests {
       ]}
       """#)
     expectNoDifference(result.outputType, "(`id`: Int, `name`: String, `active`: Bool?)")
-    #expect(!result.declarations.contains(where: { $0.hasPrefix("public enum") }))
+    #expect(!result.declarations.contains(where: { $0.hasPrefix("nonisolated public enum") }))
     #expect(result.expression.contains(#""allOf""#))
   }
 
@@ -50,7 +50,7 @@ struct CompositionGenerationTests {
       {"\(keyword)":[{"type":"string","minLength":5},{"type":"string","maxLength":3}]}
       """)
     expectNoDifference(result.outputType, "String")
-    #expect(!result.declarations.contains(where: { $0.hasPrefix("public enum") }))
+    #expect(!result.declarations.contains(where: { $0.hasPrefix("nonisolated public enum") }))
     #expect(result.expression.contains("JSONComposition."))
   }
 
@@ -62,10 +62,10 @@ struct CompositionGenerationTests {
       """)
     expectNoDifference(result.outputType, "Union1")
     expectNoDifference(
-      result.declarations.filter { $0.hasPrefix("public enum") },
+      result.declarations.filter { $0.hasPrefix("nonisolated public enum") },
       [
         """
-        public enum Union1: Sendable {
+        nonisolated public enum Union1: Sendable {
           case option1(String)
           case option2(Double)
           case option3(Void)
@@ -94,7 +94,8 @@ struct CompositionGenerationTests {
       }
       """#)
     expectNoDifference(result.outputType, "(`a`: Union1, `b`: Union1)")
-    expectNoDifference(result.declarations.filter { $0.hasPrefix("public enum") }.count, 1)
+    expectNoDifference(
+      result.declarations.filter { $0.hasPrefix("nonisolated public enum") }.count, 1)
   }
 
   @Test func unionObjectOrderDoesNotSwapPayloadFields() throws {

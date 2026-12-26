@@ -3,6 +3,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$root/Tests/Support/runtime.sh"
+source "$root/Tests/Support/isolation.sh"
 export NAMED_MODELS_REPOSITORY="$root"
 use_runtime_checkout "$root/Tests/NamedModels"
 
@@ -19,6 +20,7 @@ swift run --package-path "$root/Tests/NamedModels" GenerateNamedModels \
 swift run --package-path "$work" --scratch-path "$root/.build/named-model-consumer" NamedModelConsumer
 
 bin="$(swift build --package-path "$work" --scratch-path "$root/.build/named-model-consumer" --show-bin-path)"
+typecheck_as_main_actor_module "$bin" "$work"/Sources/GeneratedModels/*.swift
 if swiftc -typecheck -I "$bin/Modules" -I "$bin" -F "$bin/PackageFrameworks" -F "$bin" \
   "$root/Tests/NamedModels/Consumer/MissingRequiredNullable.swift" >"$work/missing.log" 2>&1; then
   echo "FAIL: Required nullable initializer argument was defaulted." >&2

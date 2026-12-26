@@ -53,17 +53,20 @@ with `JSONSchema` and `JSONSchemaBuilder` imported:
 ```swift
 public enum APIModels {
   // generated.declarations, including:
-  // public struct Model: Sendable, Hashable { ... }
+  // nonisolated public struct Model: Sendable, Hashable { ... }
   // public typealias Retrieve = Model
   // public typealias List = [Model]
   // public typealias Create = Model
-  // public static func encodeCreate(_ value: Create) throws -> JSONValue { ... }
+  // nonisolated public static func encodeCreate(_ value: Create) throws -> JSONValue { ... }
 
-  public static var retrieve: some JSONSchemaComponent<Retrieve> {
+  nonisolated public static var retrieve: some JSONSchemaComponent<Retrieve> {
     // generated.roots[0].expression
   }
 }
 ```
+
+Mark the members you add `nonisolated`, like the generated ones. Otherwise a module
+that defaults to `MainActor` ties them to the main actor.
 
 Root names must be unique, nonreserved ASCII Swift identifiers. Their generated
 `encode<RootName>` names are reserved too. The shared allocator reserves all root
@@ -163,7 +166,7 @@ In shared mode only, a schema with `properties` or `required` but no explicit
 `Model`, the typical declaration is:
 
 ```swift
-public enum Model: Sendable, Hashable {
+nonisolated public enum Model: Sendable, Hashable {
   case object(ModelObject)
   case nonObject(JSONValue)
 }

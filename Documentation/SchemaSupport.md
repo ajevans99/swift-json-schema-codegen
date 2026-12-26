@@ -34,13 +34,17 @@ an explicit null are different values. `String` fields use Swift's string
 equality, so canonically equivalent strings are equal. [String enums](#string-enums)
 and strings inside a `JSONValue` compare exact Unicode scalars instead.
 
+Generated types and `schema` are `nonisolated` in both modes. They compile in a
+module that defaults to `MainActor`, and you can parse from any actor.
+
 Swift property names are normalized and disambiguated without changing the
-original JSON keys. In model mode, the key `hashValue` becomes `hashValue_2`,
-because `Hashable` already provides a `hashValue` member. Required names without
-a declared property schema become `JSONValue` fields. Pattern properties are
-validated but do not add typed fields. Schema-valued additional properties produce
-a dictionary excluding declared and pattern-matched names; boolean
-additional-properties schemas add no dictionary.
+original JSON keys. Keys that differ only in Unicode spelling, such as `"\u00e9"`
+and `"e\u0301"`, get separate properties. In model mode, the key `hashValue`
+becomes `hashValue_2`, because `Hashable` already provides a `hashValue` member.
+Required names without a declared property schema become `JSONValue` fields.
+Pattern properties are validated but do not add typed fields. Schema-valued
+additional properties produce a dictionary excluding declared and pattern-matched
+names; boolean additional-properties schemas add no dictionary.
 
 ### Missing values and null
 
@@ -95,7 +99,7 @@ generated types, properties, and union cases:
 /// Font
 ///
 /// Styling for one label.
-public struct Font: Sendable {
+nonisolated public struct Font: Sendable, Hashable {
   /// Font family.
   ///
   /// > Schema default: `"sans-serif"`
@@ -213,6 +217,9 @@ model fields. Parsing can therefore discard information.
 - Typed integers and count/length arguments must fit in Swift `Int`. Typed
   `Double` values can round, but overflow and nonzero underflow are rejected.
   `JSONValue` can preserve exact number literals outside those ranges.
+- Additional and unmodeled properties are stored under `String` keys. Parsing fails
+  if an object has two of them that differ only in Unicode spelling, because the
+  dictionary can't hold both.
 - `format` validation depends on the runtime's dialect and validation context;
   content keywords are not assertions.
 

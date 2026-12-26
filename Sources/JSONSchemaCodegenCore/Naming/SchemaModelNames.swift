@@ -295,7 +295,7 @@ enum SchemaModelNames {
     "Equatable", "Hashable", "Codable", "Decodable", "Encodable", "CodingKey",
     "Decoder", "Encoder", "Error", "Result", "URL", "UUID", "Date", "Data",
     "Swift", "Foundation", "OrderedJSON", "JSONSchemaBuilder", "Schemable",
-    "JSONValue", "JSONSchemaComponent", "JSONComponents", "JSONComposition",
+    "JSONValue", "JSONKey", "JSONSchemaComponent", "JSONComponents", "JSONComposition",
     "JSONReference", "JSONBooleanSchema", "JSONAnyValue", "JSONString",
     "JSONInteger", "JSONNumber", "JSONBoolean", "JSONNull", "JSONArray",
     "JSONObject", "JSONProperty",

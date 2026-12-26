@@ -66,7 +66,7 @@ final class NamedModelMacroTests: XCTestCase {
     let text = expand(
       ##"@Schema(#"{"description":"A person.","type":"object","properties":{"name":{"type":"string","description":"Full name.\nAs written."}}}"#, output: .models)"##
     ).replacingOccurrences(of: "\n +", with: "\n", options: .regularExpression)
-    XCTAssertTrue(text.contains("\n/// A person.\npublic struct Value"), text)
+    XCTAssertTrue(text.contains("\n/// A person.\nnonisolated public struct Value"), text)
     XCTAssertTrue(text.contains("\n/// Full name.\n/// As written.\npublic let name"), text)
   }
 
