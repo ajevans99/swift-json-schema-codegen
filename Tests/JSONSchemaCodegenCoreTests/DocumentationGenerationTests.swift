@@ -19,7 +19,8 @@ struct DocumentationGenerationTests {
   /// Comments and the public names they precede, without types, bodies, or indentation.
   private func outline(_ declarations: [String]) -> String {
     let names = ["public struct", "public enum", "public typealias", "public let", "case `"]
-    return declarations.joined(separator: "\n").split(separator: "\n")
+    return declarations.joined(separator: "\n")
+      .replacingOccurrences(of: "nonisolated ", with: "").split(separator: "\n")
       .map { $0.drop { $0 == " " } }
       .compactMap { line in
         if line.hasPrefix("///") { return line }

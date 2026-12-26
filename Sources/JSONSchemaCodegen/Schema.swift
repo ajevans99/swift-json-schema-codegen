@@ -25,7 +25,8 @@
 /// ```
 ///
 /// The enum must be empty and outside generic contexts. Public and package enums
-/// expose `schema` at the same access level. Interpolation, runtime strings,
+/// expose `schema` at the same access level. `schema` and the generated types are
+/// `nonisolated`, whatever the enum's own isolation. Interpolation, runtime strings,
 /// malformed schemas, and unsupported dialects are errors. Unknown extension
 /// keywords remain annotations. Local `$defs`, `$ref`, `$dynamicRef`, `$id`,
 /// `$anchor`, and `$dynamicAnchor` resolve within the literal. References to

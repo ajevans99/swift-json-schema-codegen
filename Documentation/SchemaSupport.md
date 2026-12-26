@@ -34,6 +34,10 @@ an explicit null are different values. `String` fields use Swift's string
 equality, so canonically equivalent strings are equal. [String enums](#string-enums)
 and strings inside a `JSONValue` compare exact Unicode scalars instead.
 
+Generated types and `schema` are `nonisolated` in both modes. They compile in a
+module that defaults to `MainActor`, such as a new Xcode app target, and you can
+parse from any actor.
+
 Swift property names are normalized and disambiguated without changing the
 original JSON keys. In model mode, the key `hashValue` becomes `hashValue_2`,
 because `Hashable` already provides a `hashValue` member. Required names without
@@ -95,7 +99,7 @@ generated types, properties, and union cases:
 /// Font
 ///
 /// Styling for one label.
-public struct Font: Sendable {
+nonisolated public struct Font: Sendable, Hashable {
   /// Font family.
   ///
   /// > Schema default: `"sans-serif"`

@@ -366,7 +366,7 @@ final class SchemaMacroTests: XCTestCase {
       expandedSource: """
         \(access)enum Example {
 
-            \(access)static var schema: some JSONSchemaComponent<\(output)> {
+            nonisolated \(access)static var schema: some JSONSchemaComponent<\(output)> {
         \(body)
             }
         }

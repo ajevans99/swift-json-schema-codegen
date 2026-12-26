@@ -3,6 +3,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$root/Tests/Support/runtime.sh"
+source "$root/Tests/Support/isolation.sh"
 mkdir -p "$root/.build"
 work="$root/.build/named-entry-points-$$"
 mkdir "$work"
@@ -232,6 +233,18 @@ swift run --package-path "$consumer" --scratch-path "$root/.build/named-entry-co
   >"$work/consumer.log" 2>&1 ||
   { cat "$work/consumer.log" >&2; fail "Compiled model consumer"; }
 grep -Fq 'Compiled CLI model names passed.' "$work/consumer.log"
+
+# CLI output must also be usable away from the main actor when the module defaults to it.
+cat >"$work/OffMainActor.swift" <<'SWIFT'
+import JSONSchemaBuilder
+
+nonisolated func parseOffMainActor(_ source: String) throws -> Set<ThemeSchema.Value> {
+  _ = try ThemeSchemaTuples.schema.parseAndValidate(instance: source)
+  return [try ThemeSchema.schema.parseAndValidate(instance: source)]
+}
+SWIFT
+bin="$(swift build --package-path "$consumer" --scratch-path "$root/.build/named-entry-consumer" --show-bin-path)"
+typecheck_as_main_actor_module "$bin" "$consumer"/Sources/GeneratedCLI/*.swift "$work/OffMainActor.swift"
 
 # Editing the tracked target-local config regenerates the same source filename.
 printf '%s\n' '{"version":1,"output":"tuples"}' \

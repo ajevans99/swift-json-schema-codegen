@@ -12,6 +12,10 @@ library from an executable, so public types, initializers, and `Sendable` and
 `Hashable` conformances must actually work across a module boundary. That includes
 the explicit `==` and `hash(into:)` of recursive classes and models storing nulls.
 
+With Swift 6.2 or later, all three scripts also typecheck the generated code as a
+module that defaults to `MainActor`, like a new Xcode app target. The entry-point
+script parses CLI output from a `nonisolated` function in that module.
+
 The focused shared smoke test exercises the opt-in
 `generateShared(document:schemaPointers:rootNames:)` API. It compiles list,
 retrieve, and create aliases sharing one model, then checks constructed

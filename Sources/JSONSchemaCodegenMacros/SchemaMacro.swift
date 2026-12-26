@@ -97,7 +97,7 @@ public struct SchemaMacro: MemberMacro {
       let generated = try SchemaGenerator(options: options).generateSyntax(
         source, namespaceName: namespace.name.text
       )
-      var modifiers = DeclModifierListSyntax()
+      var modifiers: DeclModifierListSyntax = [DeclModifierSyntax(name: .keyword(.nonisolated))]
       if let access = namespace.modifiers.first(where: {
         $0.name.tokenKind == .keyword(.public) || $0.name.tokenKind == .keyword(.package)
       }) {
