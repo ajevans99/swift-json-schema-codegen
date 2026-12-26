@@ -47,7 +47,7 @@ enum SchemaModelSyntax {
         let matches = SchemaSyntax.member(SchemaSyntax.member(upstream, "1"), "matches")
         if preservesUnknown && count > 0 {
           let keys = SchemaSyntax.array(fields.compactMap(\.key).map(SchemaSyntax.stringLiteral))
-          value = "\(matches).filter { !\(keys).contains($0.key) }"
+          value = "\(matches).filter { !(\(keys) as [JSONKey]).contains(JSONKey($0.key)) }"
         } else {
           value = matches
         }

@@ -12,6 +12,10 @@ library from an executable, so public types, initializers, and `Sendable` and
 `Hashable` conformances must actually work across a module boundary. That includes
 the explicit `==` and `hash(into:)` of recursive classes and models storing nulls.
 
+With Swift 6.2 or later, all three scripts also typecheck the generated code as a
+module that defaults to `MainActor`. The entry-point script parses CLI output from
+a `nonisolated` function in that module.
+
 The focused shared smoke test exercises the opt-in
 `generateShared(document:schemaPointers:rootNames:)` API. It compiles list,
 retrieve, and create aliases sharing one model, then checks constructed
@@ -66,7 +70,7 @@ nullable constructor arguments cannot be omitted and the legacy public
 `Reference1` adapter is unavailable in named mode.
 
 The script uses the published `swift-json-schema` runtime required by the root
-package (0.14.0 or later). For upstream development it can reuse
+package (0.16.0 or later). For upstream development it can reuse
 `JSON_SCHEMA_RUNTIME_PATH` or the root editable runtime checkout through
 `Tests/Support/runtime.sh`; neither override is required.
 

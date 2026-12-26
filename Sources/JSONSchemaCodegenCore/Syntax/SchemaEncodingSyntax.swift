@@ -149,8 +149,8 @@ struct SchemaEncodingSyntax {
           let encoded = try expression(item, value: "extra", provenance: definition.provenance)
           let collisionCheck: ExprSyntax =
             fields.filter { $0.key == nil }.count > 1
-            ? "!\(keys).contains(key) && object[key] == nil"
-            : "!\(keys).contains(key)"
+            ? "!(\(keys) as [JSONKey]).contains(JSONKey(key)) && object[key] == nil"
+            : "!(\(keys) as [JSONKey]).contains(JSONKey(key))"
           statements.append(
             """
             for (key, extra) in value.\(raw: "`\(field.name)`").sorted(by: { $0.key < $1.key }) {

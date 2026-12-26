@@ -10,7 +10,8 @@ struct KeywordGenerationTests {
       #"{"type":["string","integer","boolean"],"minLength":2,"minimum":0}"#
     )
     expectNoDifference(generated.outputType, "Union1")
-    let declaration = try #require(generated.declarations.first { $0.hasPrefix("public enum") })
+    let declaration = try #require(
+      generated.declarations.first { $0.hasPrefix("nonisolated public enum") })
     #expect(declaration.contains("case option1(String)"))
     #expect(declaration.contains("case option2(Int)"))
     #expect(declaration.contains("case option3(Bool)"))

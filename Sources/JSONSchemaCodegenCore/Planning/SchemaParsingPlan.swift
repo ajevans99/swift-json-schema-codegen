@@ -104,15 +104,17 @@ enum SchemaParsingPlan {
     init(_ node: ResolvedSchema, reservedLabels: Set<String> = []) {
       let object = node.value.object ?? [:]
       let declared = object["properties"]?.object ?? [:]
-      let required = (object["required"]?.array ?? []).compactMap(\.string)
+      let required = (object["required"]?.array ?? []).compactMap(\.string).map { JSONKey($0) }
       let keys = Array(declared.keys) + required.filter { declared[$0] == nil }
-      let labels = SchemaPropertyNames.labels(for: keys, reserved: reservedLabels)
+      let labels = SchemaPropertyNames.labels(
+        for: keys.map(\.rawValue), reserved: reservedLabels)
       properties = zip(keys, labels).map { key, label in
         Property(
-          key: key, label: label, required: required.contains(key),
-          schema: node.children["properties/" + key]
+          key: key.rawValue, label: label, required: required.contains(key),
+          schema: node.children["properties/" + key.rawValue]
             ?? ResolvedSchema(
-              value: .object([:]), location: node.location.child("properties").child(key),
+              value: .object([:]),
+              location: node.location.child("properties").child(key.rawValue),
               documentURI: node.documentURI))
       }
       additional =

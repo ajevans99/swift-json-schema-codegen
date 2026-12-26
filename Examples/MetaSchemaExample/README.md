@@ -6,7 +6,7 @@ meta-schema and its seven vocabulary meta-schemas**. `meta.schema.json` produces
 the `MetaSchema` namespace.
 
 Generated recursive schemas use `JSONComponents.Projection`, available in the
-required `swift-json-schema` 0.14.0 release. SwiftPM resolves that dependency
+required `swift-json-schema` release. SwiftPM resolves that dependency
 through the root package; no local runtime checkout is needed. The optional
 override described below is only for upstream runtime development.
 

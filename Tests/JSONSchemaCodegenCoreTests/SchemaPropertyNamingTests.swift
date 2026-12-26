@@ -98,6 +98,18 @@ struct SchemaPropertyNamingTests {
     expectNoDifference(visitor.keys, ["hash", "hashValue", "hashValue_2"])
   }
 
+  /// The two spellings of Å are equal Swift strings but different JSON names.
+  @Test(arguments: [
+    #"{"type":"object","properties":{"\u212b":{"type":"integer"},"\u00c5":{"type":"string"}},"required":["\u00c5"]}"#,
+    #"{"allOf":[{"type":"object","properties":{"\u212b":{"type":"integer"}}},{"properties":{"\u00c5":{"type":"string"}},"required":["\u00c5"]}]}"#,
+    ##"{"$defs":{"\u212b":{"type":"integer"},"\u00c5":{"type":"string"}},"type":"object","properties":{"+":{"$ref":"#/$defs/%E2%84%AB"},"-":{"$ref":"#/$defs/%C3%85"}},"required":["-"]}"##,
+  ])
+  func namesDifferingOnlyInUnicodeSpellingStaySeparate(source: String) throws {
+    expectNoDifference(
+      try SchemaGenerator().generate(source).outputType,
+      "(`property`: Int?, `property_2`: String)")
+  }
+
   @Test func nestedObjectsAllocateLabelsIndependently() throws {
     let generated = try SchemaGenerator().generate(
       #"""

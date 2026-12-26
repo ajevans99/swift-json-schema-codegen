@@ -11,13 +11,13 @@ func generateUnknownPropertyModels(output: URL) throws {
     "Leaf", "Nested", "BooleanExtras", "PatternTyped", "TypedOnly", "Composed", "Strict",
     "Forbidden", "Union", "ClosedReference", "ClosedComposed", "EmptyClosed",
     "PatternClosed", "PatternClosedReference", "PatternClosedComposed", "PatternOnlyClosed",
-    "PatternRestricted",
+    "PatternRestricted", "SpellingTyped", "SpellingOpen",
   ]
   let pointers = [
     "/$defs/Leaf", "/nested", "/booleanExtras", "/patternTyped", "/typedOnly", "/composed",
     "/strict", "/forbidden", "/union", "/closedReference", "/closedComposed", "/emptyClosed",
     "/patternClosed", "/patternClosedReference", "/patternClosedComposed", "/patternOnlyClosed",
-    "/patternRestricted",
+    "/patternRestricted", "/spellingTyped", "/spellingOpen",
   ]
   for (namespace, strategy) in [
     ("PreservedUnknownSchemas", UnknownPropertyStrategy.preserve),

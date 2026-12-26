@@ -9,7 +9,7 @@ struct SchemaEmitter {
   private var namespace: String? = nil
   private var models = SchemaModelGraph()
   private var referenceDefinitions: [String: ResolvedSchema] = [:]
-  private var specializedReferences: [String: String] = [:]
+  private var specializedReferences: [JSONKey: String] = [:]
   private var usedReferences = Set<String>()
   private var visitedNodes = 0
   private var declarations: [DeclSyntax] = []
@@ -506,7 +506,7 @@ struct SchemaEmitter {
       outputType: outputType
     )
     if let keys = sibling.value.object?.keys,
-      keys.allSatisfy(Self.commonModifierKeywords.contains),
+      keys.allSatisfy({ Self.commonModifierKeywords.contains($0.rawValue) }),
       !hasStringEnumSibling
     {
       return SchemaFragment(
@@ -521,7 +521,7 @@ struct SchemaEmitter {
     guard !node.refinements.isEmpty, var object = node.value.object else { return nil }
     for refinement in node.refinements {
       guard refinement.refinements.isEmpty, let modifiers = refinement.value.object,
-        modifiers.keys.allSatisfy(Self.commonModifierKeywords.contains),
+        modifiers.keys.allSatisfy({ Self.commonModifierKeywords.contains($0.rawValue) }),
         modifiers.keys.allSatisfy({ object[$0] == nil })
       else { return nil }
       // Repeated keywords must remain separate conjunctions, not overwrite each other.
@@ -598,11 +598,13 @@ struct SchemaEmitter {
         guard sibling.reference == nil, sibling.refinements.isEmpty,
           let object = sibling.value.object
         else { return false }
-        return object.keys.allSatisfy { !Self.projectionSignificantKeywords.contains($0) }
+        return object.keys.allSatisfy {
+          !Self.projectionSignificantKeywords.contains($0.rawValue)
+        }
       }
       guard !siblings.isEmpty else { return union }
       var projected = ResolvedSchema(
-        value: .object([keyword: .array(branches)]),
+        value: .object([JSONKey(keyword): .array(branches)]),
         location: union.location, documentURI: union.documentURI
       )
       for index in branches.indices {
@@ -615,7 +617,7 @@ struct SchemaEmitter {
           location: branch.location, documentURI: branch.documentURI,
           children: Dictionary(
             uniqueKeysWithValues: constraints.enumerated().map {
-              ("allOf/\($0.offset)", $0.element)
+              (JSONKey("allOf/\($0.offset)"), $0.element)
             }),
           modelProvenance: SchemaModelGraph.specialization(
             of: location, path: [keyword, String(index)], constraints: constraints,
@@ -679,13 +681,13 @@ struct SchemaEmitter {
         nodes.contains(where: SchemaParsingPlan.Object.hasClosedPropertySet)
       var properties = JSONValue.object([:])
       var required: [JSONValue] = []
-      var fields: [String: [ResolvedSchema]] = [:]
-      var order: [String] = []
+      var fields: [JSONKey: [ResolvedSchema]] = [:]
+      var order: [JSONKey] = []
       for node in nodes {
         if let object = node.value.object?["properties"]?.object {
           for name in object.keys {
             if fields[name] == nil { order.append(name) }
-            if let field = node.children["properties/" + name] {
+            if let field = node.children["properties/" + name.rawValue] {
               fields[name, default: []].append(field)
             }
           }
@@ -696,24 +698,27 @@ struct SchemaEmitter {
       }
       for name in order {
         guard let variants = fields[name], let first = variants.first else { continue }
+        let path = "properties/" + name.rawValue
         var field = first
         if variants.count > 1 {
           field = ResolvedSchema(
             value: .object(["allOf": .array(variants.map(\.value))]),
             location: first.location, documentURI: first.documentURI,
             children: Dictionary(
-              uniqueKeysWithValues: variants.enumerated().map { ("allOf/\($0.offset)", $0.element) }
+              uniqueKeysWithValues: variants.enumerated().map {
+                (JSONKey("allOf/\($0.offset)"), $0.element)
+              }
             ),
             modelProvenance: SchemaModelGraph.specialization(
-              of: location, path: ["properties", name], constraints: variants,
-              describedBy: descriptions(of: "properties/" + name, variants))
+              of: location, path: ["properties", name.rawValue], constraints: variants,
+              describedBy: descriptions(of: path, variants))
           )
         }
         if var object = properties.object {
           object[name] = field.value
           properties = .object(object)
         }
-        projection.children["properties/" + name] = field
+        projection.children[path] = field
       }
       projection.value = .object([
         "type": nullable ? .array([.string("object"), .string("null")]) : .string("object"),
@@ -741,7 +746,7 @@ struct SchemaEmitter {
               location: first.location, documentURI: first.documentURI,
               children: Dictionary(
                 uniqueKeysWithValues: variants.enumerated().map {
-                  ("allOf/\($0.offset)", $0.element)
+                  (JSONKey("allOf/\($0.offset)"), $0.element)
                 }
               ),
               modelProvenance: SchemaModelGraph.specialization(
@@ -760,7 +765,7 @@ struct SchemaEmitter {
           object["prefixItems"] = prefix.value.object?["prefixItems"]
           projection.value = .object(object)
         }
-        for (key, child) in prefix.children where key.hasPrefix("prefixItems/") {
+        for (key, child) in prefix.children where key.rawValue.hasPrefix("prefixItems/") {
           projection.children[key] = child
         }
         return projection
@@ -774,7 +779,9 @@ struct SchemaEmitter {
             value: .object(["allOf": .array(items.map(\.value))]),
             location: first.location, documentURI: first.documentURI,
             children: Dictionary(
-              uniqueKeysWithValues: items.enumerated().map { ("allOf/\($0.offset)", $0.element) }),
+              uniqueKeysWithValues: items.enumerated().map {
+                (JSONKey("allOf/\($0.offset)"), $0.element)
+              }),
             modelProvenance: SchemaModelGraph.specialization(
               of: location, path: ["items"], constraints: items,
               describedBy: descriptions(of: "items", items))
@@ -801,7 +808,8 @@ struct SchemaEmitter {
         }
         return
       }
-      for (key, value) in object {
+      for (name, value) in object {
+        let key = name.rawValue
         let pointer = node.location.child(key).pointer
         if Self.nonnegativeIntegers.contains(key) {
           _ = try nonnegativeInteger(value, at: pointer)
@@ -830,12 +838,12 @@ struct SchemaEmitter {
             guard let keys = value.array else {
               throw failure(pointer, "'required' must be an array of unique property names.")
             }
-            let strings = try keys.map { try string($0, at: pointer) }
-            guard Set(strings).count == strings.count else {
+            for key in keys { _ = try string(key, at: pointer) }
+            guard Set(keys).count == keys.count else {
               throw failure(pointer, "'required' must contain unique property names.")
             }
           case "patternProperties":
-            for pattern in value.object.map({ Array($0.keys) }) ?? [] {
+            for pattern in value.object.map({ $0.keys.map(\.rawValue) }) ?? [] {
               do { _ = try NSRegularExpression(pattern: pattern) } catch {
                 throw failure(
                   node.location.child(key).child(pattern).pointer,
@@ -847,12 +855,12 @@ struct SchemaEmitter {
               throw failure(pointer, "'dependentRequired' must be an object.")
             }
             for (name, dependency) in dependencies {
-              let location = node.location.child(key).child(name).pointer
+              let location = node.location.child(key).child(name.rawValue).pointer
               guard let values = dependency.array else {
                 throw failure(location, "Expected an array of unique property names.")
               }
-              let names = try values.map { try string($0, at: location) }
-              guard Set(names).count == names.count else {
+              for value in values { _ = try string(value, at: location) }
+              guard Set(values).count == values.count else {
                 throw failure(location, "Expected unique property names.")
               }
             }
@@ -860,7 +868,8 @@ struct SchemaEmitter {
             guard let vocabularies = value.object else {
               throw failure(pointer, "'$vocabulary' must be an object.")
             }
-            for (uri, value) in vocabularies {
+            for (name, value) in vocabularies {
+              let uri = name.rawValue
               let location = node.location.child(key).child(uri).pointer
               let required = try boolean(value, at: location)
               guard let url = URL(string: uri), url.scheme != nil else {
@@ -978,7 +987,7 @@ struct SchemaEmitter {
     }
 
     // Type-specific modifiers precede wrappers such as enumValues and orNull.
-    for key in object.keys {
+    for key in object.keys.map(\.rawValue) {
       let location = child(pointer, key)
       guard let keyword = object[key] else { continue }
       if let types = Self.keywordTypes[key], !types.contains(type ?? "") {
@@ -1054,7 +1063,8 @@ struct SchemaEmitter {
       throw failure(node.location.pointer, "Expected an object schema for modifiers.")
     }
     var expression = source
-    for (key, keyword) in object {
+    for (name, keyword) in object {
+      let key = name.rawValue
       let location = node.location.child(key).pointer
       switch key {
       case "title", "description", "$comment", "$id", "$schema", "$anchor":
@@ -1280,7 +1290,10 @@ struct SchemaEmitter {
         ])
     case .object(let values):
       let pairs = try values.map { key, value in
-        (SchemaSyntax.stringLiteral(key), try jsonLiteral(value, at: child(pointer, key)))
+        (
+          SchemaSyntax.stringLiteral(key.rawValue),
+          try jsonLiteral(value, at: child(pointer, key.rawValue))
+        )
       }
       return SchemaSyntax.call(
         SchemaSyntax.member("object"),

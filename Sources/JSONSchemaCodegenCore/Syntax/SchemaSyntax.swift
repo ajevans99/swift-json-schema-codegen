@@ -341,7 +341,7 @@ enum SchemaSyntax {
     let generated = GeneratedSchemaSyntax(
       expression: formatted(fragment.expression),
       outputType: formatted(fragment.outputType.syntax),
-      declarations: declarations.map { formatted($0) }
+      declarations: declarations.map { formatted(markedNonisolated($0)) }
     )
     let schema = DeclSyntax(
       VariableDeclSyntax(
@@ -379,6 +379,20 @@ enum SchemaSyntax {
     ])
     try validate(file, pointer: location.location.pointer, documentURI: location.documentURI)
     return generated
+  }
+
+  /// Declarations without explicit isolation take the default of the module that compiles
+  /// them. A `MainActor` default would keep parsers from constructing their own models.
+  private static func markedNonisolated(_ declaration: DeclSyntax) -> DeclSyntax {
+    guard !declaration.is(TypeAliasDeclSyntax.self),
+      var node = declaration.asProtocol(WithModifiersSyntax.self)
+    else { return declaration }
+    let comments = node.leadingTrivia
+    node.leadingTrivia = []
+    node.modifiers.insert(
+      DeclModifierSyntax(leadingTrivia: comments, name: .keyword(.nonisolated)),
+      at: node.modifiers.startIndex)
+    return Syntax(fromProtocol: node).cast(DeclSyntax.self)
   }
 
   /// One deterministic style: two spaces, multiline closures, one modifier per line.

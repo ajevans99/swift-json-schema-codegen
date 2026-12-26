@@ -102,6 +102,15 @@
       }
     ]
   },
+  "spellingTyped": {
+    "type": "object",
+    "properties": {"\u212b": {"type": "string"}},
+    "additionalProperties": {"type": "integer"}
+  },
+  "spellingOpen": {
+    "type": "object",
+    "properties": {"\u212b": {"type": "string"}}
+  },
   "union": {
     "anyOf": [{"$ref": "#/$defs/Leaf"}, {"type": "string"}]
   }

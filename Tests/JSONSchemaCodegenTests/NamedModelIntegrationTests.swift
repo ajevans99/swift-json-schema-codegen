@@ -108,6 +108,12 @@ private enum NamedNulls {}
   output: .models, recursiveObjects: .immutableClasses)
 private enum NamedHashKeys {}
 
+@MainActor
+@Schema(
+  ##"{"type":"object","properties":{"children":{"type":"array","items":{"$ref":"#"}}}}"##,
+  output: .models)
+private enum NamedMainActorNamespace {}
+
 struct NamedModelIntegrationTests {
   @Test func documentedDefaultsAreNotApplied() throws {
     #expect(try NamedDocumented.schema.parseAndValidate(instance: "{}").name == nil)
@@ -360,5 +366,11 @@ struct NamedModelIntegrationTests {
     expectNoDifference(parsed.hashValue_2, "def")
     #expect(parsed == .init(hash: "abc", hashValue_2: "def", next: .init(hash: "ghi")))
     #expect(parsed != .init(hash: "abc", hashValue_2: "other", next: .init(hash: "ghi")))
+  }
+
+  @Test nonisolated func schemaIsUsableOffTheMainActor() throws {
+    let parsed = try NamedMainActorNamespace.schema.parseAndValidate(
+      instance: #"{"children":[{}]}"#)
+    expectNoDifference(parsed, .init(children: [.init()]))
   }
 }

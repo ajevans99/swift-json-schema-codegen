@@ -87,4 +87,23 @@ struct PropertyNamingIntegrationTests {
     let value: Int = try EmptyKey.schema.parseAndValidate(instance: #"{"":42}"#)
     expectNoDifference(value, 42)
   }
+
+  @Test func namesDifferingOnlyInUnicodeSpellingGetTheirOwnModels() throws {
+    @Schema(
+      #"""
+      {"type":"object","properties":{
+        "\u212b":{"type":"object","properties":{"first":{"type":"integer"}}},
+        "\u00c5":{"type":"object","properties":{"second":{"type":"string"}}}
+      },"required":["\u00c5"]}
+      """#, output: .models)
+    enum UnicodeSpellings {}
+
+    let value = try UnicodeSpellings.schema.parseAndValidate(
+      instance: #"{"\u212b":{"first":1},"\u00c5":{"second":"two"}}"#)
+    expectNoDifference(value.property?.first, 1)
+    expectNoDifference(value.property_2.second, "two")
+    #expect(throws: (any Error).self) {
+      try UnicodeSpellings.schema.parseAndValidate(instance: #"{"\u212b":{"first":1}}"#)
+    }
+  }
 }

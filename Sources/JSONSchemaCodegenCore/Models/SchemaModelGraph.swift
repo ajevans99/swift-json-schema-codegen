@@ -145,7 +145,7 @@ struct SchemaModelGraph {
     at node: ResolvedSchema, fields: [Field]
   ) -> SchemaOutput {
     let provenance = Self.provenance(node)
-    let id = provenance.identity + "|object"
+    let id = distinct(provenance.identity + "|object")
     let (name, context) = Self.naming(provenance, object: true)
     insert(
       Definition(
@@ -158,7 +158,7 @@ struct SchemaModelGraph {
     at node: ResolvedSchema, plan: SchemaParsingPlan.StringEnum
   ) -> SchemaOutput {
     let provenance = Self.provenance(node)
-    let id = provenance.identity + "|stringEnum"
+    let id = distinct(provenance.identity + "|stringEnum")
     let (preferred, context) = Self.naming(provenance, object: false, fallback: "StringValue")
     let cases = plan.values.map { value in
       let caseID = id + "|value:" + value.rawValue.utf8.map { String(format: "%02x", $0) }.joined()
@@ -178,7 +178,7 @@ struct SchemaModelGraph {
     schemas: [ResolvedSchema]
   ) -> (SchemaOutput, [String]) {
     let provenance = Self.provenance(node)
-    let id = provenance.identity + "|union"
+    let id = distinct(provenance.identity + "|union")
     let (name, context) = Self.naming(provenance, object: false)
     let discriminators = Self.discriminators(schemas)
     let branches = outputs.enumerated().map { index, output in
@@ -213,7 +213,7 @@ struct SchemaModelGraph {
     at node: ResolvedSchema, objectOutput: SchemaOutput
   ) -> (SchemaOutput, [String]) {
     let provenance = Self.provenance(node)
-    let id = provenance.identity + "|objectOrNonObject"
+    let id = distinct(provenance.identity + "|objectOrNonObject")
     let (name, context) = Self.naming(provenance, object: false, fallback: "Model")
     if case .model(let payload) = objectOutput, let definition = definitions[payload] {
       definitions[payload] = Definition(
@@ -245,6 +245,14 @@ struct SchemaModelGraph {
           pointer: $0.pointer + suffix, documentURI: $0.documentURI,
           logicalDocument: $0.logicalDocument, resource: $0.resource + suffix)
       })
+  }
+
+  /// Identities contain JSON names, which can differ by Unicode scalar while their Swift
+  /// strings compare equal. Only such a conflict changes an identity, because the names
+  /// of generated types can depend on it.
+  private func distinct(_ id: String) -> String {
+    guard let existing = definitions[id], JSONKey(existing.id) != JSONKey(id) else { return id }
+    return id + "|scalars:" + id.utf8.map { String(format: "%02x", $0) }.joined()
   }
 
   private mutating func insert(_ definition: Definition) {

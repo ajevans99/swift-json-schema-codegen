@@ -66,6 +66,7 @@ func verifyUnknownProperties() throws {
     try PreservedUnknownSchemas.encodeUnion(union) == leaf,
     "Semantic union projection lost unmodeled object properties.")
   try verifyClosedUnknownProperties()
+  try verifyUnicodeSpellings()
   for (preservedSchema, defaultSchema) in [
     (
       PreservedUnknownSchemas.schemaNested.schemaValue,
@@ -160,6 +161,30 @@ func verifyUnknownProperties() throws {
         unmodeledProperties: ["extra": 2]))
   }
   print("Opt-in unknown-property preservation, validation scope, and collision checks passed.")
+}
+
+/// U+212B and U+00C5 are equal Swift strings but different JSON names.
+private func verifyUnicodeSpellings() throws {
+  let input = try JSONValue.parse(#"{"\u212b":"modeled","\u00c5":7}"#)
+  let typed = try PreservedUnknownSchemas.schemaSpellingTyped.parseAndValidate(input)
+  let open = try PreservedUnknownSchemas.schemaSpellingOpen.parseAndValidate(input)
+  try check(
+    typed.additionalProperties == ["\u{c5}": 7] && open.unmodeledProperties == ["\u{c5}": 7],
+    "A key was mistaken for a modeled key with a different Unicode spelling.")
+  try check(
+    try PreservedUnknownSchemas.encodeSpellingTyped(typed) == input
+      && PreservedUnknownSchemas.encodeSpellingOpen(open) == input,
+    "Keys that differ only in Unicode spelling did not round trip.")
+  do {
+    _ = try PreservedUnknownSchemas.schemaBooleanExtras.parseAndValidate(
+      instance: #"{"id":"id","\u212b":1,"\u00c5":2}"#)
+  } catch ParseAndValidateIssue.parsingFailed(let issues) {
+    guard case .keyConversionFailed = issues.first else {
+      throw SharedFailure(message: "Expected a key-conversion failure, got \(issues).")
+    }
+    return
+  }
+  throw SharedFailure(message: "An unmodeled key was silently dropped.")
 }
 
 private func verifyClosedUnknownProperties() throws {

@@ -38,7 +38,7 @@ struct UnionEmissionTests {
       """#)
     expectNoDifference(result.declarations, [
       """
-      public enum Union1: Sendable {
+      nonisolated public enum Union1: Sendable {
         case option1(String)
         case option2(Int)
       }
