@@ -19,7 +19,18 @@ bash Tests/Conformance/run.sh --output-style models \
 # Compile both representations, compare schemaValue, and check both parsers.
 bash Tests/Conformance/run.sh --compare-models \
   --recursive-objects immutable-classes
+
+# Strict bidirectional diagnostic (retains unknown properties in named output).
+bash Tests/Conformance/run.sh --output-style models \
+  --recursive-objects immutable-classes --round-trip type enum required
 ```
+
+The opt-in `--round-trip` gate encodes every successfully parsed valid
+instance in named output using `encodeAndValidate`, compares the JSON value
+with the original, reports exact counts, and fails on changed values or
+encoding errors. It deliberately reports projection limits rather than
+claiming every schema is losslessly representable. This does not relax or
+replace the normal validation test suite.
 
 The default remains tuple output. Named output without `--recursive-objects`
 uses the strict value-type policy; representation-policy refusals remain

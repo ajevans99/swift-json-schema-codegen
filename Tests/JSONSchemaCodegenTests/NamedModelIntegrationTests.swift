@@ -176,7 +176,16 @@ struct NamedModelIntegrationTests {
       instance: #"{"additionalProperties":"literal","token":3,"other":4,"x-flag":true}"#)
     expectNoDifference(parsed.additionalProperties, "literal")
     expectNoDifference(parsed.token, .integer(3))
-    expectNoDifference(parsed.additionalProperties_2, ["token": 3, "other": 4])
+    expectNoDifference(parsed.additionalProperties_2, ["other": 4])
+    #expect(
+      try NamedExtras.encodeAndValidate(parsed)
+        == JSONValue.parse(#"{"additionalProperties":"literal","token":3,"other":4}"#))
+    #expect(throws: (any Error).self) {
+      try NamedExtras.encode(
+        .init(
+          additionalProperties: "literal", token: .integer(3),
+          additionalProperties_2: ["token": 3]))
+    }
   }
 
   @Test func anyOfKeepsFirstValidBranch() throws {

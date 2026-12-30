@@ -107,8 +107,9 @@ let shared = try generator.generateShared(
 ```
 
 `SchemaGenerationOptions.unknownProperties` defaults to `.discard`; `.preserve`
-requires named output for single-root generation. Existing macro and CLI
-defaults are unchanged. The policy adds `unmodeledProperties: [String: JSONValue]`
+requires named output for single-root generation. The macro accepts `unknownProperties: .preserve`; CLI accepts
+`--unknown-properties preserve`, and plugin configuration accepts
+`"unknownProperties": "preserve"`. Defaults remain discard. The policy adds `unmodeledProperties: [String: JSONValue]`
 with an empty initializer default. Schema-declared name collisions receive a
 deterministic suffix such as `unmodeledProperties_2`.
 
@@ -207,9 +208,10 @@ The mapping preserves all modeled values:
 - Required-only fields retain their `JSONValue`.
 - Typed additional properties are flattened into the object. Any extra key that
   collides with a modeled JSON key throws, **even when that modeled field is
-  absent**; no field is silently overwritten. This includes required-only keys,
-  which the parser may also project into the extras dictionary. Callers must
-  remove that duplicate entry before encoding such a parsed model.
+  absent**; no field is silently overwritten. Required-only keys are retained once as modeled fields; typed extras no
+  longer contain a duplicate parsed value. Manually constructed conflicting
+  extras still throw. Their original additional-properties schema remains
+  part of validation.
 - Semantic union cases encode their selected payload; null cases emit null.
 - String enum raw values preserve exact Unicode scalar identity.
 - Arrays, dictionaries, nullable roots, recursive models, and dynamic

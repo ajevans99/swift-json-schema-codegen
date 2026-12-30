@@ -118,7 +118,10 @@ struct StringEnumGenerationTests {
     #expect(cases(first).contains(where: { $0.hasPrefix("case aB_") }))
     #expect(cases(first).contains(where: { $0.hasPrefix("case rawValue_") }))
     #expect(declarations(first).contains("\"e\u{301}\""))
-    expectNoDifference(try generate(#"{"enum":["é","e\u0301","é"]}"#).declarations.count, 2)
+    let deduplicated = try generate(#"{"enum":["é","e\u0301","é"]}"#)
+    expectNoDifference(
+      deduplicated.declarations.filter { $0.contains("public enum Value:") }.count, 1)
+    #expect(declarations(deduplicated).contains("func encode(_ value: Value)"))
     // Type inference retains the original no-type validation definition.
     expectNoDifference(cases(try generate(#"{"enum":["é","e\u0301","é"]}"#)).count, 2)
   }

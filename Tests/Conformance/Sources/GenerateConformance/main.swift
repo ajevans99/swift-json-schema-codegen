@@ -18,6 +18,7 @@ var keywords: [String] = []
 var outputStyle: SchemaOutputStyle = .tuples
 var recursiveObjects: RecursiveObjectStrategy = .valueTypes
 var compareModels = false
+var roundTrip = false
 var optionIndex = 2
 while optionIndex < arguments.count {
   let argument = arguments[optionIndex]
@@ -44,6 +45,8 @@ while optionIndex < arguments.count {
     }
   case "--compare-models":
     compareModels = true
+  case "--round-trip":
+    roundTrip = true
   default:
     guard !argument.hasPrefix("-") else {
       throw HarnessError(description: "Unknown conformance option \(argument).")
@@ -52,17 +55,27 @@ while optionIndex < arguments.count {
   }
   optionIndex += 1
 }
+guard !roundTrip || compareModels || outputStyle == .models else {
+  throw HarnessError(description: "--round-trip requires named model output or --compare-models.")
+}
 let selected = Set(keywords.map { $0.hasSuffix(".json") ? $0 : $0 + ".json" })
 let styles: [(name: String, options: SchemaGenerationOptions)] =
   compareModels
   ? [
     ("Tuples", .init()),
-    ("Models", .init(output: .models, recursiveObjects: recursiveObjects)),
+    (
+      "Models",
+      .init(
+        output: .models, recursiveObjects: recursiveObjects,
+        unknownProperties: roundTrip ? .preserve : .discard)
+    ),
   ]
   : [
     (
       outputStyle == .models ? "Models" : "Tuples",
-      .init(output: outputStyle, recursiveObjects: recursiveObjects)
+      .init(
+        output: outputStyle, recursiveObjects: recursiveObjects,
+        unknownProperties: roundTrip ? .preserve : .discard)
     )
   ]
 let manager = FileManager.default
@@ -205,10 +218,13 @@ for file in files {
           """
       }
       for style in styles {
+        let encoder =
+          roundTrip && style.options.output == .models
+          ? ", encode: " + namespace + style.name + ".encodeAndValidate" : ""
         source += """
           try check(\(namespace)\(style.name).schema, name: \(String(reflecting: label + " [" + style.name + "]")), cases: [
             \(cases.joined(separator: ",\n"))
-          ])
+          ]\(encoder))
 
           """
       }
@@ -238,17 +254,33 @@ import JSONSchema
 import JSONSchemaBuilder
 
 var total = 0
+var roundTrips = 0
+var exactRoundTrips = 0
 var failures: [String] = []
 @MainActor func check<C: JSONSchemaComponent>(
-  _ component: C, name: String, cases: [(String, String, Bool)]
+  _ component: C, name: String, cases: [(String, String, Bool)],
+  encode: ((C.Output) throws -> JSONValue)? = nil
 ) throws {
   for (description, source, expected) in cases {
     let instance = try JSONValue.parse(source)
     let validation = component.definition().validate(instance).isValid
     let parsed: Bool
     do {
-      _ = try component.parseAndValidate(instance)
+      let model = try component.parseAndValidate(instance)
       parsed = true
+      if expected, let encode {
+        roundTrips += 1
+        do {
+          let encoded = try encode(model)
+          if encoded == instance {
+            exactRoundTrips += 1
+          } else {
+            failures.append("\\(name) / \\(description): model round trip changed the JSON value")
+          }
+        } catch {
+          failures.append("\\(name) / \\(description): model encoding rejected a valid instance: \\(error)")
+        }
+      }
     } catch {
       parsed = false
       if expected { failures.append("\\(name) / \\(description): \\(error)") }
@@ -264,6 +296,7 @@ var failures: [String] = []
 }
 \(invocations.joined(separator: "\n"))
 print("Conformance: \\(total) instances, \\(failures.count) failures.")
+if roundTrips > 0 { print("Exact model round trips: \\(exactRoundTrips)/\\(roundTrips).") }
 for failure in failures { print(failure) }
 if !failures.isEmpty { exit(1) }
 

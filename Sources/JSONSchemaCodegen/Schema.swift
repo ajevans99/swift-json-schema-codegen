@@ -45,6 +45,7 @@ public macro Schema(
   output: SchemaOutputStyle = .tuples,
   recursiveObjects: RecursiveObjectStrategy = .valueTypes,
   typeNames: [String: String] = [:],
-  caseNames: [String: String] = [:]
+  caseNames: [String: String] = [:],
+  unknownProperties: UnknownPropertyStrategy = .discard
 ) =
   #externalMacro(module: "JSONSchemaCodegenMacros", type: "SchemaMacro")

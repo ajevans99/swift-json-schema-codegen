@@ -15,6 +15,9 @@ final class NamedModelMacroTests: XCTestCase {
     XCTAssertTrue(text.contains("struct Value"))
     XCTAssertTrue(text.contains("let name:"))
     XCTAssertTrue(text.contains("public static var schema: some JSONSchemaComponent<Value>"))
+    XCTAssertTrue(text.contains("public static func encode(_ value: Value) throws -> JSONValue"))
+    XCTAssertTrue(
+      text.contains("public static func encodeAndValidate(_ value: Value) throws -> JSONValue"))
   }
 
   func testQualifiedOptions() {

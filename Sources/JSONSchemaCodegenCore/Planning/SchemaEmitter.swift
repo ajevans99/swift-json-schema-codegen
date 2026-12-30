@@ -47,6 +47,14 @@ struct SchemaEmitter {
         try SchemaModelSyntax.declarations(
           graph: models, names: allocation.names, cases: allocation.cases, layout: layout
         ) + declarations.map { rewriter.rewrite($0).cast(DeclSyntax.self) }
+      let encoding = SchemaEncodingSyntax(
+        graph: models, names: allocation.names, cases: allocation.cases)
+      declarations += try encoding.declarations()
+      declarations.append(
+        try encoding.rootDeclaration(
+          name: "Value", functionName: "encode", output: result.outputType,
+          provenance: SchemaModelGraph.provenance(node)))
+      declarations.append(SchemaEncodingSyntax.validatedRootDeclaration)
       result = SchemaFragment(
         expression: rewriter.rewrite(result.expression).cast(ExprSyntax.self),
         outputType: .named("Value"))
@@ -1229,7 +1237,8 @@ struct SchemaEmitter {
       outputType = models.object(at: node, fields: modelFields)
       expression = SchemaModelSyntax.objectMap(
         expression, output: outputType, fields: modelFields,
-        hasAdditional: object.additional != nil && (!fields.isEmpty || preservesUnknown))
+        hasAdditional: object.additional != nil && (!fields.isEmpty || preservesUnknown),
+        requiredOnlyKeys: object.requiredOnlyKeys)
     }
     return SchemaFragment(expression: expression, outputType: outputType)
   }

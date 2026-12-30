@@ -123,6 +123,12 @@ try check(
 try rejectsEncoding {
   try SharedSchemas.encodeOnly(.init(token: .integer(4), additionalProperties: ["token": 4]))
 }
+let requiredOnlyJSON = JSONValue.object(["token": .integer(4), "other": .integer(8)])
+let parsedOnly = try SharedSchemas.schemaOnly.parseAndValidate(requiredOnlyJSON)
+try check(parsedOnly.additionalProperties == ["other": 8], "Required-only field was duplicated.")
+try check(
+  try SharedSchemas.encodeOnly(parsedOnly) == requiredOnlyJSON, "Required-only parse/encode failed."
+)
 
 for json in [
   #"{"kind":"ready","message":"ok"}"#,

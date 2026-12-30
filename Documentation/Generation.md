@@ -19,6 +19,7 @@ swift run json-schema-codegen \
 | --- | --- | --- |
 | `--output-directory <directory>` | Where to write generated Swift | Required |
 | `--output-style tuples\|models` | Swift output representation | `tuples` |
+| `--unknown-properties discard\|preserve` | Storage for unmodeled object keys (named models only) | `discard` |
 | `--recursive-objects value-types\|immutable-classes` | Storage policy for recursive models | `value-types` |
 | `--config <file>` | Read a versioned JSON configuration | None |
 | `--help` | Show usage | |
@@ -44,6 +45,7 @@ The CLI reads the file passed to `--config`. The build plugin reads
   "version": 1,
   "output": "models",
   "recursiveObjects": "valueTypes",
+  "unknownProperties": "preserve",
   "typeNames": {
     "Schemas/common.schema.json#/$defs/Typography": "Typography"
   },
@@ -61,7 +63,7 @@ is required. Unknown keys, versions, and values are errors. Configuration values
 use camelCase (`valueTypes`, `immutableClasses`), while CLI recursion values use
 kebab-case.
 
-Immutable-class storage and naming overrides require model output.
+Immutable-class storage, unknown-property preservation, and naming overrides require model output.
 
 The plugin tracks both schemas and configuration as build inputs. Exclude
 `json-schema-codegen.json` from the target's sources to avoid a SwiftPM warning;
@@ -97,7 +99,8 @@ import JSONSchemaCodegen
   """,
   output: .models,
   typeNames: ["#/properties/status": "Status"],
-  caseNames: ["#/properties/status/enum/1": "working"]
+  caseNames: ["#/properties/status/enum/1": "working"],
+  unknownProperties: .preserve
 )
 enum TaskSchema {}
 ```
@@ -157,6 +160,14 @@ path. The CLI and plugin do this automatically.
 The core performs no file or network I/O. Failures are `SchemaGenerationError`
 values with a `pointer`, `message`, and optional `documentURI`. SwiftSyntax is
 used during generation, not at runtime by the generated schemas.
+
+### Named-model encoding
+
+For any generated named-model namespace, `encode(value)` maps model values to
+`JSONValue`; `encodeAndValidate(value)` additionally validates the result using
+the namespace's parser. The result can be serialized with
+`try json.serialized()`. Custom single-root emitters must also emit the normal
+`schema` member alongside all generated declarations.
 
 ### Shared models and encoding
 

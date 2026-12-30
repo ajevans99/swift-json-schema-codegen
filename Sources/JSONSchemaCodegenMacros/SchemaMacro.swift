@@ -149,7 +149,10 @@ public struct SchemaMacro: MemberMacro {
     var seen: Set<String> = []
     for argument in arguments.dropFirst() {
       let label = argument.label!.text
-      guard ["output", "recursiveObjects", "typeNames", "caseNames"].contains(label) else {
+      guard
+        ["output", "recursiveObjects", "typeNames", "caseNames", "unknownProperties"].contains(
+          label)
+      else {
         throw diagnostic(
           at: argument, id: "unknown-option", message: "@Schema has no option '\(label)'."
         )
@@ -172,6 +175,11 @@ public struct SchemaMacro: MemberMacro {
           cases: ["valueTypes", "immutableClasses"]
         )
         options.recursiveObjects = RecursiveObjectStrategy(rawValue: value)!
+      case "unknownProperties":
+        let value = try enumCase(
+          argument.expression, type: "UnknownPropertyStrategy", cases: ["discard", "preserve"]
+        )
+        options.unknownProperties = UnknownPropertyStrategy(rawValue: value)!
       case "typeNames":
         options.names.typeNames = try nameOverrides(argument.expression, label: label)
       case "caseNames":

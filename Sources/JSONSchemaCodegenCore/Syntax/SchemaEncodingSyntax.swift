@@ -10,14 +10,26 @@ struct SchemaEncodingSyntax {
   private static let prefix = SchemaModelNames.helperPrefix
 
   func rootDeclaration(
-    name: String, output: SchemaOutput, provenance: SchemaModelProvenance
+    name: String, functionName: String? = nil, output: SchemaOutput,
+    provenance: SchemaModelProvenance
   ) throws -> DeclSyntax {
     let value = try expression(output, value: "value", provenance: provenance)
     return """
-      public static func \(raw: "encode" + name)(_ value: \(raw: name)) throws -> JSONValue {
+      public static func \(raw: functionName ?? "encode" + name)(_ value: \(raw: name)) throws -> JSONValue {
         return \(value)
       }
       """
+  }
+
+  /// Only single-root namespaces have a canonical `schema` member.
+  static var validatedRootDeclaration: DeclSyntax {
+    """
+    public static func encodeAndValidate(_ value: Value) throws -> JSONValue {
+      let json = try Self.encode(value)
+      _ = try Self.schema.parseAndValidate(json)
+      return json
+    }
+    """
   }
 
   func declarations() throws -> [DeclSyntax] {

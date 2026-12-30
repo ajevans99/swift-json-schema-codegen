@@ -49,6 +49,9 @@ struct JSONSchemaCodegenCLI: ParsableCommand {
   @Option(name: .long, help: "Recursive object storage: value-types or immutable-classes.")
   var recursiveObjects: CLIRecursiveObjects?
 
+  @Option(name: .long, help: "Unknown object properties: discard or preserve.")
+  var unknownProperties: CLIUnknownProperties?
+
   @Option(
     name: .long,
     help: ArgumentHelp("Version 1 JSON configuration file.", valueName: "file"),
@@ -73,6 +76,9 @@ struct JSONSchemaCodegenCLI: ParsableCommand {
     if let outputStyle { configuration.options.output = outputStyle.schemaValue }
     if let recursiveObjects {
       configuration.options.recursiveObjects = recursiveObjects.schemaValue
+    }
+    if let unknownProperties {
+      configuration.options.unknownProperties = unknownProperties.schemaValue
     }
     try configuration.validate()
     var names: [String: URL] = [:]
@@ -162,6 +168,17 @@ enum CLIOutputStyle: String, ExpressibleByArgument {
     switch self {
     case .tuples: .tuples
     case .models: .models
+    }
+  }
+}
+
+enum CLIUnknownProperties: String, ExpressibleByArgument {
+  case discard, preserve
+
+  var schemaValue: UnknownPropertyStrategy {
+    switch self {
+    case .discard: .discard
+    case .preserve: .preserve
     }
   }
 }

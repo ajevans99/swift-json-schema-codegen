@@ -69,7 +69,8 @@ struct CLIConfiguration {
       names: .init(
         typeNames: try names(decoded.typeNames ?? [:], kind: "typeNames"),
         caseNames: try names(decoded.caseNames ?? [:], kind: "caseNames")
-      )
+      ),
+      unknownProperties: decoded.unknownProperties ?? .discard
     )
     overrideLocations = locations
   }
@@ -80,6 +81,8 @@ struct CLIConfiguration {
     let pointer: String?
     if options.recursiveObjects != .valueTypes {
       pointer = "/recursiveObjects"
+    } else if options.unknownProperties != .discard {
+      pointer = "/unknownProperties"
     } else if !options.names.typeNames.isEmpty {
       pointer = "/typeNames"
     } else if !options.names.caseNames.isEmpty {
@@ -184,12 +187,15 @@ struct CLIConfiguration {
 private struct ConfigurationFile: Decodable {
   let output: SchemaOutputStyle?
   let recursiveObjects: RecursiveObjectStrategy?
+  let unknownProperties: UnknownPropertyStrategy?
   let typeNames: [String: String]?
   let caseNames: [String: String]?
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: Key.self)
-    let known: Set<String> = ["version", "output", "recursiveObjects", "typeNames", "caseNames"]
+    let known: Set<String> = [
+      "version", "output", "recursiveObjects", "typeNames", "caseNames", "unknownProperties",
+    ]
     for key in container.allKeys.sorted(by: { $0.stringValue < $1.stringValue })
     where !known.contains(key.stringValue) {
       throw DecodingError.dataCorrupted(
@@ -213,6 +219,7 @@ private struct ConfigurationFile: Decodable {
     }
     output = try optional("output", SchemaOutputStyle.self)
     recursiveObjects = try optional("recursiveObjects", RecursiveObjectStrategy.self)
+    unknownProperties = try optional("unknownProperties", UnknownPropertyStrategy.self)
     typeNames = try optional("typeNames", [String: String].self)
     caseNames = try optional("caseNames", [String: String].self)
   }

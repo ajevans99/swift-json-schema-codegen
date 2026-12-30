@@ -31,7 +31,7 @@ enum SchemaModelSyntax {
 
   static func objectMap(
     _ expression: ExprSyntax, output: SchemaOutput,
-    fields: [SchemaModelGraph.Field], hasAdditional: Bool
+    fields: [SchemaModelGraph.Field], hasAdditional: Bool, requiredOnlyKeys: [String]
   ) -> ExprSyntax {
     // JSONObject yields raw fields; typed extras wrap them as (fields, matches).
     // Construct models directly rather than adding intermediate labeled-tuple maps.
@@ -45,8 +45,11 @@ enum SchemaModelSyntax {
         value = SchemaSyntax.member(parsed, "1")
       } else if hasAdditional && field.key == nil {
         let matches = SchemaSyntax.member(SchemaSyntax.member(upstream, "1"), "matches")
-        if preservesUnknown && count > 0 {
-          let keys = SchemaSyntax.array(fields.compactMap(\.key).map(SchemaSyntax.stringLiteral))
+        // Required-only fields participate in additionalProperties validation;
+        // keep their single modeled value, not a second copy in typed extras.
+        let excludedKeys = preservesUnknown ? fields.compactMap(\.key) : requiredOnlyKeys
+        if !excludedKeys.isEmpty {
+          let keys = SchemaSyntax.array(excludedKeys.map(SchemaSyntax.stringLiteral))
           value = "\(matches).filter { !(\(keys) as [JSONKey]).contains(JSONKey($0.key)) }"
         } else {
           value = matches
