@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 1
+    allow:
+      # Swift dependency names are normalized Git repository URLs.
+      - dependency-name: "github.com/ajevans99/swift-json-schema"
+        dependency-type: "direct"
