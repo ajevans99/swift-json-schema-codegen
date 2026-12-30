@@ -24,7 +24,7 @@ func generateUnionReferenceModels(output: URL) throws {
     import JSONSchemaBuilder
     public enum LegacyUnionReferenceSchemas {
     \(legacy.declarations.joined(separator: "\n"))
-    public static var schema: some JSONSchemaComponent<\(legacy.outputType)> {
+    nonisolated public static var schema: some JSONSchemaComponent<\(legacy.outputType)> {
     \(legacy.expression)
     }
     }

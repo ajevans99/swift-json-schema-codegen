@@ -195,7 +195,7 @@ for file in files {
           document, referencing: remotes)
         declarations += "enum \(namespace)\(style.name) {\n"
         for declaration in generated.declarations { declarations += declaration + "\n" }
-        declarations += "static var schema: some JSONSchemaComponent<\(generated.outputType)> {\n"
+        declarations += "nonisolated static var schema: some JSONSchemaComponent<\(generated.outputType)> {\n"
         declarations += generated.expression + "\n}\n}\n"
       }
       var cases: [String] = []
