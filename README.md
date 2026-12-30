@@ -65,8 +65,11 @@ let person: PersonSchema.Value = try PersonSchema.schema.parseAndValidate(
 
 print(person.name) // Ada
 // person.age is Int? because "age" is not required.
+```
 
-// On main (planned v0.5): encode a model as JSON without synthesized Codable.
+On main (planned v0.5.0), encode a model as JSON without synthesized Codable:
+
+```swift
 let json = try PersonSchema.encodeAndValidate(person)
 print(try json.serialized())
 ```
