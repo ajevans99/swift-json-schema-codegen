@@ -81,3 +81,11 @@ and no emitted-schema differences. The two `vocabulary.json` groups use
 custom `$schema` dialects, which are explicitly unsupported. Therefore the full
 default command currently exits nonzero despite zero runtime mismatches; these
 groups are not silently filtered from the result.
+
+Draft bidirectional encoding evidence: with the same pinned fixture revision and
+published runtime 0.16.0, named mode with preservation and `--round-trip`
+generated 383/385 groups, compiled the generated consumer, and passed all 1,295
+validation/parser checks and all 760 valid-instance exact JSON-value round trips.
+The two unsupported custom-dialect groups still make the full invocation exit
+nonzero during generation. This does not establish losslessness for all schemas
+or lexical number spellings.

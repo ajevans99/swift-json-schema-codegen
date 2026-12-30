@@ -312,7 +312,12 @@ struct NamedModelGenerationTests {
     let result = try generate(
       ##"{"type":"string","not":{"type":"object","properties":{"next":{"$ref":"#/not"}}}}"##)
     #expect(declarations(result).contains("typealias Value = String"))
-    #expect(!declarations(result).contains("struct "))
+    // Private encoding helpers are not public model layout.
+    for declaration in [
+      "public struct ", "public final class ", "public enum ", "public indirect enum ",
+    ] {
+      #expect(!declarations(result).contains(declaration))
+    }
     #expect(!declarations(result).contains("Schemable"))
     #expect(result.expression.contains("__codegen_Reference1"))
   }
