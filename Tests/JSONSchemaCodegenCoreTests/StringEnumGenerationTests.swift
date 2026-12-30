@@ -118,9 +118,13 @@ struct StringEnumGenerationTests {
     #expect(cases(first).contains(where: { $0.hasPrefix("case aB_") }))
     #expect(cases(first).contains(where: { $0.hasPrefix("case rawValue_") }))
     #expect(declarations(first).contains("\"e\u{301}\""))
-    expectNoDifference(try generate(#"{"enum":["é","e\u0301","é"]}"#).declarations.count, 2)
-    // Type inference retains the original no-type validation definition.
-    expectNoDifference(cases(try generate(#"{"enum":["é","e\u0301","é"]}"#)).count, 2)
+    let deduplicated = try generate(#"{"enum":["é","e\u0301","é"]}"#)
+    // Generated identifiers are backtick-escaped; use the normalized declaration text.
+    #expect(declarations(deduplicated).components(separatedBy: "public enum Value:").count == 2)
+    #expect(declarations(deduplicated).contains("func encode(_ value: Value)"))
+    // One enum with exactly two scalar-distinct cases.
+    #expect(cases(deduplicated).count == 2)
+    #expect(Set(cases(deduplicated)).count == 2)
   }
 
   @Test func invalidCaseAndTypeOverridesAreDiagnosed() throws {

@@ -19,7 +19,18 @@ bash Tests/Conformance/run.sh --output-style models \
 # Compile both representations, compare schemaValue, and check both parsers.
 bash Tests/Conformance/run.sh --compare-models \
   --recursive-objects immutable-classes
+
+# Strict bidirectional diagnostic (retains unknown properties in named output).
+bash Tests/Conformance/run.sh --output-style models \
+  --recursive-objects immutable-classes --round-trip type enum required
 ```
+
+The opt-in `--round-trip` gate encodes every successfully parsed valid
+instance in named output using `encodeAndValidate`, compares the JSON value
+with the original, reports exact counts, and fails on changed values or
+encoding errors. It deliberately reports projection limits rather than
+claiming every schema is losslessly representable. This does not relax or
+replace the normal validation test suite.
 
 The default remains tuple output. Named output without `--recursive-objects`
 uses the strict value-type policy; representation-policy refusals remain
@@ -70,3 +81,11 @@ and no emitted-schema differences. The two `vocabulary.json` groups use
 custom `$schema` dialects, which are explicitly unsupported. Therefore the full
 default command currently exits nonzero despite zero runtime mismatches; these
 groups are not silently filtered from the result.
+
+Draft bidirectional encoding evidence: with the same pinned fixture revision and
+published runtime 0.16.0, named mode with preservation and `--round-trip`
+generated 383/385 groups, compiled the generated consumer, and passed all 1,295
+validation/parser checks and all 760 valid-instance exact JSON-value round trips.
+The two unsupported custom-dialect groups still make the full invocation exit
+nonzero during generation. This does not establish losslessness for all schemas
+or lexical number spellings.

@@ -93,6 +93,7 @@ enum SchemaParsingPlan {
     let properties: [Property]
     let additional: ResolvedSchema?
     let preservesCoverage: Bool
+    let requiredOnlyKeys: [String]
     let capturesUnmodeledProperties: Bool
 
     static func hasClosedPropertySet(_ node: ResolvedSchema) -> Bool {
@@ -105,7 +106,9 @@ enum SchemaParsingPlan {
       let object = node.value.object ?? [:]
       let declared = object["properties"]?.object ?? [:]
       let required = (object["required"]?.array ?? []).compactMap(\.string).map { JSONKey($0) }
-      let keys = Array(declared.keys) + required.filter { declared[$0] == nil }
+      let requiredOnly = required.filter { declared[$0] == nil }
+      requiredOnlyKeys = requiredOnly.map(\.rawValue)
+      let keys = Array(declared.keys) + requiredOnly
       let labels = SchemaPropertyNames.labels(
         for: keys.map(\.rawValue), reserved: reservedLabels)
       properties = zip(keys, labels).map { key, label in

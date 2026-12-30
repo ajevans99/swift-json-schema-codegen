@@ -128,7 +128,7 @@ func generateModels() throws {
 
     public enum \(namespace) {
       \(generated.declarations.joined(separator: "\n"))
-      public static var schema: some JSONSchemaComponent<\(generated.outputType)> {
+      nonisolated public static var schema: some JSONSchemaComponent<\(generated.outputType)> {
         \(generated.expression)
       }
     }

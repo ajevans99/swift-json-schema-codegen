@@ -10,14 +10,26 @@ struct SchemaEncodingSyntax {
   private static let prefix = SchemaModelNames.helperPrefix
 
   func rootDeclaration(
-    name: String, output: SchemaOutput, provenance: SchemaModelProvenance
+    name: String, functionName: String? = nil, output: SchemaOutput,
+    provenance: SchemaModelProvenance
   ) throws -> DeclSyntax {
     let value = try expression(output, value: "value", provenance: provenance)
     return """
-      public static func \(raw: "encode" + name)(_ value: \(raw: name)) throws -> JSONValue {
+      public static func \(raw: functionName ?? "encode" + name)(_ value: \(raw: name)) throws -> JSONValue {
         return \(value)
       }
       """
+  }
+
+  /// Only single-root namespaces have a canonical `schema` member.
+  static var validatedRootDeclaration: DeclSyntax {
+    """
+    public static func encodeAndValidate(_ value: Value) throws -> JSONValue {
+      let json = try Self.encode(value)
+      _ = try Self.schema.parseAndValidate(json)
+      return json
+    }
+    """
   }
 
   func declarations() throws -> [DeclSyntax] {
@@ -147,13 +159,14 @@ struct SchemaEncodingSyntax {
           let keys = SchemaSyntax.array(fields.compactMap(\.key).map(SchemaSyntax.stringLiteral))
           let pointer = SchemaSyntax.stringLiteral(definition.provenance.origins[0].pointer)
           let encoded = try expression(item, value: "extra", provenance: definition.provenance)
+          let extraBinding = try graph.resolving(item) == .named("Void") ? "_" : "extra"
           let collisionCheck: ExprSyntax =
             fields.filter { $0.key == nil }.count > 1
             ? "!(\(keys) as [JSONKey]).contains(JSONKey(key)) && object[key] == nil"
             : "!(\(keys) as [JSONKey]).contains(JSONKey(key))"
           statements.append(
             """
-            for (key, extra) in value.\(raw: "`\(field.name)`").sorted(by: { $0.key < $1.key }) {
+            for (key, \(raw: extraBinding)) in value.\(raw: "`\(field.name)`").sorted(by: { $0.key < $1.key }) {
               guard \(collisionCheck) else {
                 throw _JSONSchemaCodegenEncodingError(
                   pointer: \(pointer),

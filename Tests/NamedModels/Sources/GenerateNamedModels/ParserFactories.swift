@@ -29,7 +29,7 @@ func generateParserFactoryModels(output: URL) throws {
     import JSONSchemaBuilder
     public enum LegacyFactorySchemas {
     \(legacy.declarations.joined(separator: "\n"))
-    public static var schema: some JSONSchemaComponent<\(legacy.outputType)> {
+    nonisolated public static var schema: some JSONSchemaComponent<\(legacy.outputType)> {
     \(legacy.expression)
     }
     }

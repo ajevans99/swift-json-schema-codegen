@@ -11,7 +11,7 @@ or SwiftPM build plugin.
 The generated code uses
 [JSONSchemaBuilder](https://github.com/ajevans99/swift-json-schema) to parse JSON
 and validate it against the schema. Output can be tuples or named models; it is
-not `Codable` synthesis or an HTTP client generator.
+not `Codable` synthesis or an HTTP client generator. Named models also provide schema-aware JSON encoding.
 
 ## Installation
 
@@ -25,7 +25,7 @@ Add the package dependency to `Package.swift`:
 dependencies: [
   .package(
     url: "https://github.com/ajevans99/swift-json-schema-codegen.git",
-    from: "0.3.0"
+    from: "0.4.0"
   )
 ]
 ```
@@ -67,10 +67,20 @@ print(person.name) // Ada
 // person.age is Int? because "age" is not required.
 ```
 
+On main (planned v0.5.0), encode a model as JSON without synthesized Codable:
+
+```swift
+let json = try PersonSchema.encodeAndValidate(person)
+print(try json.serialized())
+```
+
 `@Schema` adds a static `schema` member and, in model mode, named types inside
 the enum. Here, `PersonSchema.Value` is an immutable struct with `name: String`
 and `age: Int?` that conforms to `Sendable` and `Hashable`. Missing required
 fields, negative ages, and unknown properties cause `parseAndValidate` to throw.
+The main-branch encoding API is planned for v0.5.0; use `encode` for the
+schema-shaped projection or `encodeAndValidate` to check the result. Neither
+uses Foundation's synthesized Codable shape.
 
 The macro takes a string literal and must be attached to an empty enum outside
 generic contexts. Invalid schemas produce compiler diagnostics with a JSON

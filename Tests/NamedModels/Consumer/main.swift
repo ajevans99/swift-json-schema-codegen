@@ -81,9 +81,12 @@ let extras = try ExtrasSchema.schema.parseAndValidate(
   instance: #"{"name":"mixed","token":3,"other":4,"type":5,"x-enabled":true}"#)
 try check(extras.name == "mixed" && extras.token == .integer(3), "Required-only property was lost.")
 try check(
-  extras.additionalProperties == ["token": 3, "other": 4, "type": 5],
-  "Additional values must exclude declared and pattern-covered names, but include required-only names."
+  extras.additionalProperties == ["other": 4, "type": 5],
+  "Additional values must exclude all modeled and pattern-covered names."
 )
+let extrasJSON = try JSONValue.parse(#"{"name":"mixed","token":3,"other":4,"type":5}"#)
+let encodedExtras = try ExtrasSchema.encodeAndValidate(extras)
+try check(encodedExtras == extrasJSON, "Required-only extras failed round trip.")
 let collision = try ExtrasCollisionSchema.schema.parseAndValidate(
   instance: #"{"additionalProperties":"literal","count":2}"#)
 try check(

@@ -81,6 +81,7 @@ struct SchemaModelAllocation {
       reserved.formUnion(sharedRootNames)
       reserved.formUnion(sharedRootNames.map { "encode" + $0 })
     }
+    if sharedRootNames == nil { reserved.formUnion(["encode", "encodeAndValidate"]) }
     if let namespace { reserved.insert(namespace) }
     var names = try SchemaModelNames.typeNames(for: requests, reserved: reserved)
     if let rootID { names[rootID] = "Value" }

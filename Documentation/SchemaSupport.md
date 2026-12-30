@@ -27,7 +27,10 @@ configuration to generate named types.
 In model mode, the root is accessible as `Namespace.Value`, either a nominal
 type or a type alias. Nested objects also receive names. Object fields are
 immutable and have explicit initializers. Every model (struct, enum, or class)
-conforms to `Hashable`, but not to `Codable`.
+conforms to `Hashable`, but not to `Codable`. A named-model namespace exposes
+`encode(_:) throws -> JSONValue` and `encodeAndValidate(_:) throws -> JSONValue`.
+The latter parses and validates the emitted value against the full schema.
+Tuple output intentionally has no encoding API.
 
 Two models are equal when all their stored values are equal. An absent field and
 an explicit null are different values. `String` fields use Swift's string
@@ -44,7 +47,9 @@ becomes `hashValue_2`, because `Hashable` already provides a `hashValue` member.
 Required names without a declared property schema become `JSONValue` fields.
 Pattern properties are validated but do not add typed fields. Schema-valued
 additional properties produce a dictionary excluding declared and pattern-matched
-names; boolean additional-properties schemas add no dictionary.
+names. Named models also exclude required-only keys already represented by a
+field (their additional-properties constraints still validate); tuple behavior
+is unchanged. Boolean additional-properties schemas add no typed dictionary.
 
 ### Missing values and null
 
@@ -204,7 +209,12 @@ Type-specific keywords only constrain applicable instances. For example,
 `minLength` without `type` does not require a string. Some constraints affect
 validation without changing the Swift output: `prefixItems` validates array
 positions but still returns `[JSONValue]`, and pattern properties do not become
-model fields. Parsing can therefore discard information.
+model fields. Parsing can therefore discard information. Use `unknownProperties: .preserve`
+in named mode to retain legal unmodeled object keys as raw JSONValue.
+This is not a universal lossless projection: typed Int/Double and Swift
+dictionary keys retain their representation limits; ambiguous `anyOf` still
+selects the first valid branch. `encodeAndValidate` throws if the reconstructed
+projection fails schema constraints.
 
 ### Limits
 

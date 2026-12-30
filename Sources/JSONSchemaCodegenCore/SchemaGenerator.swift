@@ -6,6 +6,8 @@ public struct GeneratedSchema: Equatable, Sendable {
   public let expression: String
   public let outputType: String
   /// Supporting type and helper declarations to place alongside the expression.
+  /// In named output these include the namespace's model-to-JSON encoder and
+  /// validated encoder, which expects the usual static `schema` member.
   public let declarations: [String]
 
   public init(expression: String, outputType: String, declarations: [String] = []) {

@@ -29,7 +29,7 @@ else
   cli="$(swift build --package-path "$root" --show-bin-path)/json-schema-codegen"
 fi
 "$cli" --help >"$work/help"
-for option in --output-style --recursive-objects --config; do
+for option in --output-style --recursive-objects --unknown-properties --config; do
   grep -Fq -- "$option" "$work/help" || fail "Missing help option $option"
 done
 grep -Fq 'value-types' "$work/help"
@@ -61,6 +61,8 @@ config_failure '{"version":"1"}' /version 'Expected to decode Int'
 config_failure '{"version":true}' /version 'Expected to decode Int'
 config_failure '{"version":1,"outpt":"models"}' /outpt 'Unknown configuration key'
 config_failure '{"version":1,"output":null}' /output 'null'
+config_failure '{"version":1,"unknownProperties":"preserve"}' /unknownProperties 'requires named-model output'
+config_failure '{"version":1,"output":"models","unknownProperties":null}' /unknownProperties 'null'
 config_failure '{"version":1,"output":"named"}' /output 'SchemaOutputStyle'
 config_failure '{"version":1,"recursiveObjects":"immutable-classes"}' /recursiveObjects 'RecursiveObjectStrategy'
 config_failure '{"version":1,"typeNames":[]}' /typeNames 'Dictionary'
@@ -94,6 +96,14 @@ printf '%s\n' '{"version":1,"output":"tuples"}' >"$config"
 "$cli" --config "$config" --output-style models --output-directory "$work/explicit-models" \
   "$work/inputs/theme.schema.json"
 cmp "$work/models/ThemeSchema.generated.swift" "$work/explicit-models/ThemeSchema.generated.swift"
+printf '%s\n' '{"version":1,"output":"models","unknownProperties":"preserve"}' >"$config"
+"$cli" --config "$config" --output-directory "$work/preserve" "$work/inputs/theme.schema.json"
+grep -Fq 'unmodeledProperties' "$work/preserve/ThemeSchema.generated.swift"
+"$cli" --config "$config" --unknown-properties discard --output-directory "$work/discard" "$work/inputs/theme.schema.json"
+cmp "$work/models/ThemeSchema.generated.swift" "$work/discard/ThemeSchema.generated.swift"
+printf '%s\n' '{"version":1,"output":"models"}' >"$config"
+"$cli" --config "$config" --unknown-properties preserve --output-directory "$work/preserve-flag" "$work/inputs/theme.schema.json"
+cmp "$work/preserve/ThemeSchema.generated.swift" "$work/preserve-flag/ThemeSchema.generated.swift"
 
 # A target with configuration but no schemas still gets strict config validation.
 printf '%s\n' '{"version":2}' >"$config"
@@ -106,7 +116,7 @@ printf '%s\n' '{"version":1,"output":"models"}' >"$config"
 
 # Config-relative, document-qualified selectors remain independent of the invocation directory.
 cat >"$config" <<'JSON'
-{"version":1,"output":"models","typeNames":{"inputs/theme.schema.json#/properties/payload":"Message","inputs/theme.schema.json#/properties/choice":"Choice","inputs/theme.schema.json#/properties/status":"Lifecycle"},"caseNames":{"inputs/theme.schema.json#/properties/choice/oneOf/0":"text","inputs/theme.schema.json#/properties/status/enum/1":"working"}}
+{"version":1,"output":"models","unknownProperties":"preserve","typeNames":{"inputs/theme.schema.json#/properties/payload":"Message","inputs/theme.schema.json#/properties/choice":"Choice","inputs/theme.schema.json#/properties/status":"Lifecycle"},"caseNames":{"inputs/theme.schema.json#/properties/choice/oneOf/0":"text","inputs/theme.schema.json#/properties/status/enum/1":"working"}}
 JSON
 "$cli" --config "$config" --output-directory "$work/named" \
   "$work/inputs/theme.schema.json"
@@ -156,7 +166,7 @@ let package = Package(
   ]
 )
 SWIFT
-plugin_config='{"version":1,"output":"models","typeNames":{"#/properties/status":"Stage"},"caseNames":{"#/properties/status/enum/1":"active"}}'
+plugin_config='{"version":1,"output":"models","unknownProperties":"preserve","typeNames":{"#/properties/status":"Stage"},"caseNames":{"#/properties/status/enum/1":"active"}}'
 printf '%s\n' "$plugin_config" >"$consumer/Sources/PluginModels/json-schema-codegen.json"
 printf '%s\n' '{"type":"object","properties":{"status":{"type":"string","enum":["queued","in-progress","done"]}},"required":["status"]}' \
   >"$consumer/Sources/PluginModels/plugin.schema.json"
@@ -177,7 +187,10 @@ where T.RawValue == String {
 }
 
 let pluginValue: PluginSchema.Value = try PluginSchema.schema.parseAndValidate(
-  instance: #"{"status":"in-progress"}"#)
+  instance: #"{"status":"in-progress","future":null}"#)
+let pluginJSON = try PluginSchema.encodeAndValidate(pluginValue)
+let expectedPlugin = try JSONValue.parse(#"{"status":"in-progress","future":null}"#)
+precondition(pluginJSON == expectedPlugin)
 let stage: PluginSchema.Stage = pluginValue.status
 precondition(stage == .active)
 precondition(Array(stage.rawValue.unicodeScalars) == Array("in-progress".unicodeScalars))
@@ -188,8 +201,11 @@ let message = ThemeSchema.Message(text: "hello")
 let constructed = ThemeSchema.Value(payload: message, choice: .text("choice"), status: .working)
 precondition(constructed.payload.text == "hello")
 let parsed: ThemeSchema.Value = try ThemeSchema.schema.parseAndValidate(
-  instance: #"{"payload":{"text":"parsed"},"choice":"yes","status":"in-progress"}"#
+  instance: #"{"payload":{"text":"parsed"},"choice":"yes","status":"in-progress","future":1e400}"#
 )
+let cliJSON = try ThemeSchema.encodeAndValidate(parsed)
+let expectedCLI = try JSONValue.parse(#"{"payload":{"text":"parsed"},"choice":"yes","status":"in-progress","future":1e400}"#)
+precondition(cliJSON == expectedCLI)
 precondition(parsed.payload.text == "parsed")
 guard case .text("yes") = parsed.choice else { fatalError("Wrong named case") }
 let lifecycle: ThemeSchema.Lifecycle = parsed.status

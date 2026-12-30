@@ -34,7 +34,10 @@
 /// Complete-schema validation is separate from the typed parsing projection.
 ///
 /// Use `output: .models` to generate named models and a `Value` root type instead
-/// of tuples. Schema titles, descriptions, and defaults become documentation
+/// of tuples. Named-model namespaces provide `encode(_:) throws -> JSONValue`
+/// and `encodeAndValidate(_:) throws -> JSONValue` using the schema's wire shape.
+/// Set `unknownProperties: .preserve` to retain legal unmodeled JSON object keys.
+/// Schema titles, descriptions, and defaults become documentation
 /// comments on the models. `recursiveObjects: .immutableClasses` explicitly permits
 /// immutable reference models where a recursive object cannot have value-type storage.
 /// Naming dictionaries map literal schema selectors to exact Swift identifiers;
@@ -45,6 +48,7 @@ public macro Schema(
   output: SchemaOutputStyle = .tuples,
   recursiveObjects: RecursiveObjectStrategy = .valueTypes,
   typeNames: [String: String] = [:],
-  caseNames: [String: String] = [:]
+  caseNames: [String: String] = [:],
+  unknownProperties: UnknownPropertyStrategy = .discard
 ) =
   #externalMacro(module: "JSONSchemaCodegenMacros", type: "SchemaMacro")
